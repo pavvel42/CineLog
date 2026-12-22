@@ -202,7 +202,7 @@ function setPreviewConfirmState(detail, detectedType) {
 function buildPosterFallbackElement(detail) {
   const fb = document.createElement("div");
   fb.className = "m3-poster-fallback";
-  fb.style.cssText = `width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: ${getGradientForTitle(detail.title)}; color: #fff; font-weight: 700; font-size: 0.8rem; text-align: center; border-radius: 12px; padding: 8px;`;
+  fb.style.cssText = `width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: ${getGradientForTitle(detail.title)}; color: #fff; font-weight: 700; font-size: 0.8rem; text-align: center; border-radius: var(--md-corner-m); padding: 8px;`;
   fb.innerText = detail.title;
   return fb;
 }
@@ -508,13 +508,13 @@ function buildAddSearchResultRow(item) {
 
   let posterHtml = item.poster_url
     ? `<img src="${safeUrl(item.poster_url)}" class="m3-result-poster" alt="${escapeHtml(item.title)}">`
-    : `<div class="m3-result-poster" style="background: ${getGradientForTitle(item.title)}; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; text-align: center; color: white;">${escapeHtml(item.title.substring(0, 10))}</div>`;
+    : `<div class="m3-result-poster" style="background: ${getGradientForTitle(item.title)}; display: flex; align-items: center; justify-content: center; font-size: 0.6875rem; text-align: center; color: white;">${escapeHtml(item.title.substring(0, 10))}</div>`;
 
   row.innerHTML = `
     ${posterHtml}
     <div style="flex-grow: 1; min-width: 0;">
       <div style="display: flex; align-items: center; gap: 6px;">
-        <span class="m3-preview-type-badge" style="font-size: 0.65rem; padding: 2px 6px;">
+        <span class="m3-preview-type-badge" style="font-size: 0.6875rem; padding: 2px 6px;">
           ${isSeries ? '📺 SERIAL' : '🎬 FILM'}
         </span>
         <span style="font-size: 0.8rem; font-weight: 700; color: var(--md-sys-color-on-surface-variant);">${escapeHtml(item.year || '')}</span>
@@ -580,10 +580,10 @@ function showSearchKeyErrorPanel(introLine, searchError, searchErrorText) {
         Darmowy klucz TMDb API możesz wpisać w 10 sekund w oknie <em>Klucze & Funkcje</em> (Chmura & Asystent AI → Klucze API) lub w pliku <code>.env</code> na serwerze.
       </div>
       <div style="display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap;">
-        <button type="button" id="m3-btn-err-open-keys" class="m3-chip" style="background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 700; padding: 6px 12px; border: none; cursor: pointer;">
+        <button type="button" id="m3-btn-err-open-keys" class="m3-chip" style="background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border: none; cursor: pointer;">
           <span class="material-symbols-rounded" style="font-size: 16px;">key</span> Wpisz klucz TMDb
         </button>
-        <button type="button" id="m3-btn-err-open-import" class="m3-chip" style="background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); font-weight: 700; padding: 6px 12px; border: none; cursor: pointer;">
+        <button type="button" id="m3-btn-err-open-import" class="m3-chip" style="background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); border: none; cursor: pointer;">
           <span class="material-symbols-rounded" style="font-size: 16px;">upload_file</span> Otwórz Importer
         </button>
       </div>

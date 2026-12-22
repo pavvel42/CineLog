@@ -7,6 +7,8 @@ Szczegóły funkcji i konfiguracji: `README.md`.
 - Backend Flask: `app.py` jest composition root; trasy w `routes/`, logika w `services/`.
 - Frontend: statyczne ES-modules w `static/js/`, bundlowane esbuildem do `static/dist/`
   (`npm run build`) — po każdej zmianie frontendu build jest obowiązkowy.
+- Wygląd: Material 3 Expressive. Kolory tylko z ról `--md-sys-color-*` (`palette.js`), kształty i ruch z tokenów
+  w `style.css`; pilnuje tego `e2e/m3-expressive.spec.js`.
 - Start lokalny: `python3 run.py` (zmienne `PORT`, `HOST`, `DATA_DIR`, `FLASK_DEBUG`).
 
 ## Bramka jakości

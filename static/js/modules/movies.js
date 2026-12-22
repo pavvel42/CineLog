@@ -161,10 +161,10 @@ export async function renderMovies() {
     const favIconStyle = isFav ? "font-variation-settings: 'FILL' 1; color: var(--md-sys-color-favorite);" : "";
 
     let statusText = "Do obejrzenia";
-    let statusColor = "#a855f7";
+    let statusColor = "var(--md-sys-color-primary)";
     if (m.status === "watched") {
       statusText = "Obejrzane";
-      statusColor = "#10b981";
+      statusColor = "var(--md-sys-color-success)";
     }
 
     card.innerHTML = `
@@ -931,7 +931,7 @@ export async function openRematchPicker(item, itemType = "movie") {
           <div class="m3-rematch-body">
             <div class="m3-rematch-title-row">
               <span class="m3-rematch-card-title">${escapeHtml(it.title)}</span>
-              ${isCurrentMatch ? `<span class="m3-meta-badge highlight" style="font-size: 0.68rem; padding: 2px 8px;"><span class="material-symbols-rounded" style="font-size: 13px;">check_circle</span> Aktualna wersja</span>` : ''}
+              ${isCurrentMatch ? `<span class="m3-meta-badge highlight" style="font-size: 0.6875rem; padding: 2px 8px;"><span class="material-symbols-rounded" style="font-size: 13px;">check_circle</span> Aktualna wersja</span>` : ''}
             </div>
             <div class="m3-rematch-badges-row">
               ${yearStr ? `<span class="m3-meta-badge"><span class="material-symbols-rounded" style="font-size: 12px;">calendar_today</span> ${yearStr}</span>` : ''}

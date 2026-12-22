@@ -311,7 +311,7 @@ function buildActorRecommendationCard(rec) {
       <div class="m3-actor-item-title">${escapeHtml(rec.title)}</div>
       <div class="m3-actor-item-meta">
         <span>${rec.year || ''}</span>
-        ${rec.vote_average ? `<span style="font-weight: 700; color: #f59e0b; display: inline-flex; align-items: center; gap: 2px;">★ ${rec.vote_average}</span>` : ''}
+        ${rec.vote_average ? `<span style="font-weight: 700; color: var(--md-sys-color-warning); display: inline-flex; align-items: center; gap: 2px;">★ ${rec.vote_average}</span>` : ''}
       </div>
       <button type="button" class="m3-actor-add-btn" title="Dodaj do kolejki 'Do obejrzenia'">
         <span class="material-symbols-rounded" style="font-size: 14px;">bookmark_add</span>
@@ -326,9 +326,9 @@ function buildActorRecommendationCard(rec) {
     addBtn.disabled = true;
     addBtn.innerHTML = `<span class="material-symbols-rounded" style="font-size: 14px; animation: spin 1s linear infinite;">sync</span> Dodaję...`;
     await dodajDoKolejki(rec);
-    addBtn.innerHTML = `<span class="material-symbols-rounded" style="font-size: 14px; color: #10b981;">check</span> Dodano!`;
-    addBtn.style.background = "rgba(16, 185, 129, 0.2)";
-    addBtn.style.color = "#10b981";
+    addBtn.innerHTML = `<span class="material-symbols-rounded" style="font-size: 14px; color: var(--md-sys-color-success);">check</span> Dodano!`;
+    addBtn.style.background = "var(--md-sys-color-success-container)";
+    addBtn.style.color = "var(--md-sys-color-success)";
   });
 
   card.addEventListener("click", () => {

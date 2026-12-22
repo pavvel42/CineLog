@@ -145,30 +145,30 @@ async function spinRoulette() {
 
   resultContainer.innerHTML = `
     <div class="m3-roulette-result-card">
-      <div style="width: 85px; min-width: 85px; height: 120px; border-radius: 10px; overflow: hidden; background: #000; flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+      <div style="width: 85px; min-width: 85px; height: 120px; border-radius: var(--md-corner-m); overflow: hidden; background: #000; flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
         <img src="${escapeHtml(safeUrl(poster))}" alt="${escapeHtml(title)}" style="width: 100%; height: 100%; object-fit: cover;">
       </div>
       <div style="display: flex; flex-direction: column; gap: 6px; flex-grow: 1; min-width: 0;">
         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
           <span class="m3-meta-badge highlight" style="font-size: 0.7rem;">${isMovie ? '🎬 FILM' : '📺 SERIAL'}</span>
           ${year ? `<span style="font-size: 0.78rem; font-weight: 600; color: var(--md-sys-color-on-surface-variant);">${escapeHtml(year)}</span>` : ''}
-          <span style="font-size: 0.78rem; font-weight: 700; color: #f59e0b;">★ ${escapeHtml(rating)}</span>
+          <span style="font-size: 0.78rem; font-weight: 700; color: var(--md-sys-color-warning);">★ ${escapeHtml(rating)}</span>
         </div>
-        <h3 style="font-size: 1.05rem; font-weight: 800; margin: 0; color: var(--md-sys-color-on-surface);">${escapeHtml(title)}</h3>
+        <h3 style="font-size: 1.05rem; font-weight: 700; margin: 0; color: var(--md-sys-color-on-surface);">${escapeHtml(title)}</h3>
         <p style="font-size: 0.78rem; color: var(--md-sys-color-on-surface-variant); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0;">
           ${escapeHtml(picked.overview || picked.plot || "Znakomity wybór na seans!")}
         </p>
         <div style="display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap;">
           ${!inLibrary ? `
-            <button type="button" class="m3-btn-action-primary" id="m3-roulette-add-btn" style="padding: 6px 14px; font-size: 0.78rem; gap: 6px;">
+            <button type="button" class="m3-btn-action-primary" id="m3-roulette-add-btn">
               <span class="material-symbols-rounded" style="font-size: 16px;">bookmark</span> Dodaj do Do obejrzenia
             </button>
           ` : `
-            <span class="m3-meta-badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">
+            <span class="m3-meta-badge" style="background: var(--md-sys-color-success-container); color: var(--md-sys-color-success); border: 1px solid transparent;">
               <span class="material-symbols-rounded" style="font-size: 14px;">check</span> W Twojej bibliotece
             </span>
           `}
-          <button type="button" class="m3-chip" id="m3-roulette-reroll-btn" style="padding: 6px 12px; font-size: 0.78rem; gap: 4px;">
+          <button type="button" class="m3-chip" id="m3-roulette-reroll-btn">
             <span class="material-symbols-rounded" style="font-size: 16px;">refresh</span> Losuj inny
           </button>
         </div>
@@ -362,7 +362,7 @@ async function renderAiMediaCards(containerEl, fullText) {
 
   let html = `
     <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--md-sys-color-outline-variant);">
-      <div style="font-size: 0.78rem; font-weight: 700; color: #a855f7; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+      <div style="font-size: 0.78rem; font-weight: 700; color: var(--md-sys-color-primary); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
         <span class="material-symbols-rounded" style="font-size: 16px;">movie</span>
         <span>Polecane i wspomniane tytuły (Kliknij kafelek, aby otworzyć podgląd):</span>
       </div>
@@ -380,25 +380,25 @@ async function renderAiMediaCards(containerEl, fullText) {
     let statusBadge = '';
     if (inLibrary) {
       if (item.status === 'watched') {
-        statusBadge = `<span style="position: absolute; bottom: 4px; right: 4px; background: rgba(16,185,129,0.9); color: #fff; font-size: 0.62rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;">✓ Obejrzane</span>`;
+        statusBadge = `<span style="position: absolute; bottom: 4px; right: 4px; background: var(--md-sys-color-success); color: var(--md-sys-color-on-success); font-size: 0.6875rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;">✓ Obejrzane</span>`;
       } else if (item.status === 'watchlist') {
-        statusBadge = `<span style="position: absolute; bottom: 4px; right: 4px; background: rgba(234,179,8,0.9); color: #000; font-size: 0.62rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;">🔖 Na liście</span>`;
+        statusBadge = `<span style="position: absolute; bottom: 4px; right: 4px; background: var(--md-sys-color-warning); color: var(--md-sys-color-on-warning); font-size: 0.6875rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;">🔖 Na liście</span>`;
       }
     } else {
-      statusBadge = `<span style="position: absolute; bottom: 4px; right: 4px; background: rgba(168,85,247,0.9); color: #fff; font-size: 0.62rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;">+ Zobacz</span>`;
+      statusBadge = `<span style="position: absolute; bottom: 4px; right: 4px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-size: 0.6875rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;">+ Zobacz</span>`;
     }
 
     html += `
-      <div class="m3-ai-media-mini-card" data-card-idx="${index}" data-tmdb-id="${item.tmdb_id || item.id || ''}" style="flex: 0 0 115px; width: 115px; background: var(--md-sys-color-surface-container); border: 1px solid var(--md-sys-color-outline-variant); border-radius: 10px; overflow: hidden; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column;">
+      <div class="m3-ai-media-mini-card" data-card-idx="${index}" data-tmdb-id="${item.tmdb_id || item.id || ''}" style="flex: 0 0 115px; width: 115px; background: var(--md-sys-color-surface-container); border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-corner-m); overflow: hidden; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column;">
         <div style="width: 100%; height: 145px; position: relative; background: ${gradient};">
           ${poster ? `<img src="${escapeHtml(safeUrl(poster))}" alt="${escapeHtml(title)}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover;">` : `<div style="display:flex; height:100%; align-items:center; justify-content:center; padding:6px; font-size:0.7rem; font-weight:700; text-align:center; color:#fff;">${escapeHtml(title)}</div>`}
-          ${rating ? `<span style="position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.75); color: #fbbf24; font-size: 0.68rem; font-weight: 800; padding: 1px 5px; border-radius: 6px;">${escapeHtml(rating)}</span>` : ''}
-          <span style="position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,0.75); color: #e2e8f0; font-size: 0.62rem; font-weight: 700; padding: 1px 4px; border-radius: 4px;">${isMovie ? 'Film' : 'Serial'}</span>
+          ${rating ? `<span style="position: absolute; top: 4px; right: 4px; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); font-size: 0.6875rem; font-weight: 700; padding: 1px 5px; border-radius: var(--md-corner-s);">${escapeHtml(rating)}</span>` : ''}
+          <span style="position: absolute; top: 4px; left: 4px; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); font-size: 0.6875rem; font-weight: 700; padding: 1px 4px; border-radius: 4px;">${isMovie ? 'Film' : 'Serial'}</span>
           ${statusBadge}
         </div>
         <div style="padding: 6px; display: flex; flex-direction: column; gap: 2px;">
           <div style="font-size: 0.75rem; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
-          <div style="font-size: 0.65rem; color: var(--md-sys-color-on-surface-variant);">${escapeHtml(year) || (isMovie ? 'Film' : 'Serial')}</div>
+          <div style="font-size: 0.6875rem; color: var(--md-sys-color-on-surface-variant);">${escapeHtml(year) || (isMovie ? 'Film' : 'Serial')}</div>
         </div>
       </div>
     `;
@@ -451,14 +451,14 @@ function updateAiCardBadges(title, tmdbId, status, savedItem, type) {
         if (oldBadge) oldBadge.remove();
 
         const newBadge = document.createElement("span");
-        newBadge.style.cssText = "position: absolute; bottom: 4px; right: 4px; font-size: 0.62rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;";
+        newBadge.style.cssText = "position: absolute; bottom: 4px; right: 4px; font-size: 0.6875rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;";
         if (status === 'watched') {
-          newBadge.style.background = "rgba(16,185,129,0.9)";
-          newBadge.style.color = "#fff";
+          newBadge.style.background = "var(--md-sys-color-success)";
+          newBadge.style.color = "var(--md-sys-color-on-success)";
           newBadge.innerText = "✓ Obejrzane";
         } else {
-          newBadge.style.background = "rgba(234,179,8,0.9)";
-          newBadge.style.color = "#000";
+          newBadge.style.background = "var(--md-sys-color-warning)";
+          newBadge.style.color = "var(--md-sys-color-on-warning)";
           newBadge.innerText = "🔖 Na liście";
         }
         posterBox.appendChild(newBadge);
@@ -514,30 +514,30 @@ function buildAssistantBubble(threadEl) {
 
   assistantBubble.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--md-sys-color-outline-variant); padding-bottom: 6px;">
-      <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: #a855f7;">
+      <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--md-sys-color-primary);">
         <span class="material-symbols-rounded" style="font-size: 18px;">auto_awesome</span>
         <span>Filmowy Asystent AI</span>
       </div>
       <div style="display: flex; align-items: center; gap: 6px;">
-        <button type="button" class="m3-chip" id="collapse-${msgId}" style="font-size: 0.72rem; padding: 2px 8px; gap: 4px; display: inline-flex; align-items: center;" title="Rozwiń / Zwiń tekst">
+        <button type="button" class="m3-chip" id="collapse-${msgId}" style="display: inline-flex; align-items: center;" title="Rozwiń / Zwiń tekst">
           <span class="material-symbols-rounded" id="collapse-icon-${msgId}" style="font-size: 14px;">unfold_more</span>
           <span id="collapse-text-${msgId}">Rozwiń</span>
         </button>
-        <button type="button" class="m3-chip" id="copy-${msgId}" style="font-size: 0.72rem; padding: 2px 8px; gap: 4px; display: inline-flex; align-items: center;" title="Kopiuj do schowka">
+        <button type="button" class="m3-chip" id="copy-${msgId}" style="display: inline-flex; align-items: center;" title="Kopiuj do schowka">
           <span class="material-symbols-rounded" style="font-size: 14px;">content_copy</span>
           <span>Kopiuj</span>
         </button>
       </div>
     </div>
-    <details class="m3-ai-thought-accordion" id="thought-${msgId}" style="display: none; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.2); border-radius: 8px; padding: 6px 10px; font-size: 0.75rem; color: var(--md-sys-color-on-surface-variant);">
-      <summary style="cursor: pointer; font-weight: 700; color: #a855f7; display: flex; align-items: center; gap: 6px; user-select: none;">
+    <details class="m3-ai-thought-accordion" id="thought-${msgId}" style="display: none; background: var(--md-sys-color-surface-container-highest); border: 1px solid transparent; border-radius: var(--md-corner-s); padding: 6px 10px; font-size: 0.75rem; color: var(--md-sys-color-on-surface-variant);">
+      <summary style="cursor: pointer; font-weight: 700; color: var(--md-sys-color-primary); display: flex; align-items: center; gap: 6px; user-select: none;">
         <span class="material-symbols-rounded" style="font-size: 16px;">psychology</span>
         <span>Tok myślenia modelu AI (<span id="count-${msgId}">0 słów</span>)</span>
       </summary>
-      <div id="text-${msgId}" style="margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(168, 85, 247, 0.15); line-height: 1.45; font-style: italic; white-space: pre-wrap; max-height: 120px; overflow-y: auto;"></div>
+      <div id="text-${msgId}" style="margin-top: 6px; padding-top: 6px; border-top: 1px solid transparent; line-height: 1.45; font-style: italic; white-space: pre-wrap; max-height: 120px; overflow-y: auto;"></div>
     </details>
     <div id="content-${msgId}" style="line-height: 1.6; max-height: 95px; overflow-y: auto; position: relative; mask-image: linear-gradient(to bottom, black 50%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%); transition: max-height 0.25s ease;">
-      <div style="display: flex; align-items: center; gap: 8px; color: #a855f7;">
+      <div style="display: flex; align-items: center; gap: 8px; color: var(--md-sys-color-primary);">
         <span class="material-symbols-rounded" style="animation: spin 1s linear infinite; font-size: 18px;">auto_awesome</span>
         <span style="font-weight: 600;">Asystent pisze odpowiedź...</span>
       </div>
@@ -818,11 +818,11 @@ function positionMentionDropdown(mentionDropdown, inputEl) {
 
 function renderMentionDropdownItems(mentionDropdown, suggestions, onPick) {
   mentionDropdown.innerHTML = suggestions.slice(0, 8).map((s, idx) => `
-    <div class="m3-mention-item" data-mention-tag="${escapeHtml(s.tag)}" data-mention-idx="${idx}" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; cursor: pointer; transition: background 0.15s ease; font-size: 0.8rem;">
+    <div class="m3-mention-item" data-mention-tag="${escapeHtml(s.tag)}" data-mention-idx="${idx}" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--md-corner-s); cursor: pointer; transition: background 0.15s ease; font-size: 0.8rem;">
       <span class="material-symbols-rounded" style="font-size: 16px; color: var(--md-sys-color-primary); flex-shrink: 0;">${escapeHtml(s.icon)}</span>
       <div style="flex: 1; min-width: 0;">
         <div style="font-weight: 700; color: var(--md-sys-color-on-surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(s.displayTag)}</div>
-        <div style="font-size: 0.68rem; color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(s.desc)}</div>
+        <div style="font-size: 0.6875rem; color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(s.desc)}</div>
       </div>
     </div>
   `).join("");
@@ -1164,10 +1164,10 @@ function wireKeyPromptActions(root) {
 function buildTmdbKeyBanner() {
   const banner = document.createElement("div");
   banner.className = "m3-cloud-info-card";
-  banner.style.cssText = "margin-bottom: 24px; background: linear-gradient(135deg, rgba(168, 85, 247, 0.12), rgba(56, 189, 248, 0.08)); border: 1px solid rgba(168, 85, 247, 0.35); border-radius: var(--md-corner-xl); padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;";
+  banner.style.cssText = "margin-bottom: 24px; background: var(--md-sys-color-surface-container-high); border: 1px solid transparent; border-radius: var(--md-corner-xl); padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;";
   banner.innerHTML = `
     <div style="display: flex; align-items: center; gap: 14px; min-width: 260px; flex: 1;">
-      <div style="width: 44px; height: 44px; border-radius: 12px; background: var(--md-sys-color-primary); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+      <div style="width: 44px; height: 44px; border-radius: var(--md-corner-m); background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
         <span class="material-symbols-rounded" style="font-size: 24px;">auto_awesome</span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -1178,11 +1178,11 @@ function buildTmdbKeyBanner() {
       </div>
     </div>
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-      <button type="button" class="m3-btn-action-primary" data-action="open-cloud-sync-keys" style="font-weight: 700; padding: 9px 16px; font-size: 0.82rem;">
+      <button type="button" class="m3-btn-action-primary" data-action="open-cloud-sync-keys">
         <span class="material-symbols-rounded" style="font-size: 18px;">key</span>
         <span>Wprowadź klucz TMDb</span>
       </button>
-      <a href="https://www.themoviedb.org/settings/api" target="_blank" class="m3-chip" style="text-decoration: none; font-weight: 700; padding: 9px 14px; font-size: 0.82rem;">
+      <a href="https://www.themoviedb.org/settings/api" target="_blank" class="m3-chip" style="text-decoration: none;">
         <span>Darmowy klucz ↗</span>
       </a>
     </div>
@@ -1264,7 +1264,7 @@ function renderFeedSectionsFromTable(hub) {
 
 function appendMyVodEmptyBanner(hub) {
   const banner = document.createElement("div");
-  banner.style.cssText = "text-align: center; padding: 40px 20px; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-large); border: 1px solid var(--md-sys-color-outline-variant); margin-bottom: 20px;";
+  banner.style.cssText = "text-align: center; padding: 40px 20px; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-l); border: 1px solid var(--md-sys-color-outline-variant); margin-bottom: 20px;";
   banner.innerHTML = `
     <span class="material-symbols-rounded" style="font-size: 40px; color: var(--md-sys-color-primary);">subscriptions</span>
     <p style="margin-top: 10px; font-weight: 700; font-size: 1rem; color: var(--md-sys-color-on-surface);">Brak wybranych platform VOD</p>
@@ -1316,7 +1316,7 @@ function appendFeedEmptyStateCard(hub) {
 
   if (!hasTmdb) {
     emptyCard.innerHTML = `
-      <div style="width: 56px; height: 56px; border-radius: 16px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); display: flex; align-items: center; justify-content: center;">
+      <div style="width: 56px; height: 56px; border-radius: var(--md-corner-l); background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); display: flex; align-items: center; justify-content: center;">
         <span class="material-symbols-rounded" style="font-size: 32px;">key</span>
       </div>
       <div>
@@ -1327,11 +1327,11 @@ function appendFeedEmptyStateCard(hub) {
         </p>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 4px;">
-        <button type="button" class="m3-btn-action-primary" data-action="open-cloud-sync-keys" style="font-weight: 700; padding: 10px 20px;">
+        <button type="button" class="m3-btn-action-primary" data-action="open-cloud-sync-keys">
           <span class="material-symbols-rounded">key</span>
           <span>Wprowadź klucz TMDb</span>
         </button>
-        <a href="https://www.themoviedb.org/settings/api" target="_blank" class="m3-chip" style="font-weight: 700; padding: 10px 16px; text-decoration: none;">
+        <a href="https://www.themoviedb.org/settings/api" target="_blank" class="m3-chip" style="text-decoration: none;">
           <span>Darmowy klucz TMDb ↗</span>
         </a>
       </div>

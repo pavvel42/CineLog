@@ -141,10 +141,10 @@ export async function renderShows() {
     let statusColor = "var(--md-sys-color-on-surface-variant)";
     if (s.status === "watched") {
       statusText = "Ukończony";
-      statusColor = "#10b981";
+      statusColor = "var(--md-sys-color-success)";
     } else if (s.status === "watching") {
       statusText = s.caught_up ? "Na bieżąco" : "W trakcie";
-      statusColor = s.caught_up ? "#38bdf8" : "var(--md-sys-color-primary)";
+      statusColor = s.caught_up ? "var(--md-sys-color-info)" : "var(--md-sys-color-primary)";
     }
 
     card.innerHTML = `
@@ -276,7 +276,7 @@ export async function openEpisodeTracker(show) {
         item.innerHTML = `
           ${p.logo_url ? `<img src="${safeUrl(p.logo_url)}" alt="${escapeHtml(p.name)}">` : `<span class="material-symbols-rounded" style="font-size: 16px;">tv</span>`}
           <span>${escapeHtml(p.name)}</span>
-          ${isFreeService ? `<span style="font-size: 0.65rem; font-weight: 800; color: var(--md-sys-color-primary); background: var(--md-sys-color-primary-container); padding: 1px 6px; border-radius: 999px; margin-left: 2px;">FREE</span>` : ''}
+          ${isFreeService ? `<span style="font-size: 0.6875rem; font-weight: 700; color: var(--md-sys-color-primary); background: var(--md-sys-color-primary-container); padding: 1px 6px; border-radius: var(--md-corner-full); margin-left: 2px;">FREE</span>` : ''}
         `;
         vodLogosContainer.appendChild(item);
       });
@@ -316,7 +316,7 @@ if (detailImg) {
       if (posterBox && !posterBox.querySelector(".m3-poster-fallback")) {
         const fb = document.createElement("div");
         fb.className = "m3-poster-fallback";
-        fb.style.cssText = `width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: ${getGradientForTitle(show.title)}; color: #fff; font-weight: 700; font-size: 0.8rem; text-align: center; border-radius: 10px; padding: 6px;`;
+        fb.style.cssText = `width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: ${getGradientForTitle(show.title)}; color: #fff; font-weight: 700; font-size: 0.8rem; text-align: center; border-radius: var(--md-corner-m); padding: 6px;`;
         fb.innerText = show.title;
         posterBox.appendChild(fb);
       }
@@ -326,7 +326,7 @@ if (detailImg) {
     if (posterBox && !posterBox.querySelector(".m3-poster-fallback")) {
       const fb = document.createElement("div");
       fb.className = "m3-poster-fallback";
-      fb.style.cssText = `width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: ${getGradientForTitle(show.title)}; color: #fff; font-weight: 700; font-size: 0.8rem; text-align: center; border-radius: 10px; padding: 6px;`;
+      fb.style.cssText = `width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: ${getGradientForTitle(show.title)}; color: #fff; font-weight: 700; font-size: 0.8rem; text-align: center; border-radius: var(--md-corner-m); padding: 6px;`;
       fb.innerText = show.title;
       posterBox.appendChild(fb);
     }
@@ -384,9 +384,9 @@ const showBadgesRow = document.getElementById("m3-ep-show-badges-row");
 if (showBadgesRow) {
   showBadgesRow.innerHTML = "";
   if (show.status === "watched") {
-    showBadgesRow.innerHTML += `<span class="m3-meta-badge" style="background: rgba(16, 185, 129, 0.18); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4);"><span class="material-symbols-rounded" style="font-size: 13px;">task_alt</span> Ukończony (${show.watched_count || 0} odc.)</span>`;
+    showBadgesRow.innerHTML += `<span class="m3-meta-badge" style="background: var(--md-sys-color-success-container); color: var(--md-sys-color-success); border: 1px solid transparent;"><span class="material-symbols-rounded" style="font-size: 13px;">task_alt</span> Ukończony (${show.watched_count || 0} odc.)</span>`;
   } else if (show.caught_up) {
-    showBadgesRow.innerHTML += `<span class="m3-meta-badge" style="background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4);"><span class="material-symbols-rounded" style="font-size: 13px;">schedule</span> Na bieżąco (${show.watched_count || 0} odc.)</span>`;
+    showBadgesRow.innerHTML += `<span class="m3-meta-badge" style="background: var(--md-sys-color-info-container); color: var(--md-sys-color-info); border: 1px solid transparent;"><span class="material-symbols-rounded" style="font-size: 13px;">schedule</span> Na bieżąco (${show.watched_count || 0} odc.)</span>`;
   } else if (show.watched_count) {
     showBadgesRow.innerHTML += `<span class="m3-meta-badge highlight"><span class="material-symbols-rounded" style="font-size: 13px;">play_circle</span> W trakcie (${show.watched_count} odc.)</span>`;
   } else {
@@ -713,9 +713,9 @@ const showBadgesRow = document.getElementById("m3-ep-show-badges-row");
     if (showBadgesRow) {
       showBadgesRow.innerHTML = "";
       if (show.status === "watched") {
-        showBadgesRow.innerHTML += `<span class="m3-meta-badge" style="background: rgba(16, 185, 129, 0.18); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 700;"><span class="material-symbols-rounded" style="font-size: 13px;">task_alt</span> Ukończony</span>`;
+        showBadgesRow.innerHTML += `<span class="m3-meta-badge" style="background: var(--md-sys-color-success-container); color: var(--md-sys-color-success); border: 1px solid transparent; font-weight: 700;"><span class="material-symbols-rounded" style="font-size: 13px;">task_alt</span> Ukończony</span>`;
       } else if (show.caught_up) {
-        showBadgesRow.innerHTML += `<span class="m3-meta-badge" style="background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); font-weight: 700;"><span class="material-symbols-rounded" style="font-size: 13px;">schedule</span> Na bieżąco</span>`;
+        showBadgesRow.innerHTML += `<span class="m3-meta-badge" style="background: var(--md-sys-color-info-container); color: var(--md-sys-color-info); border: 1px solid transparent; font-weight: 700;"><span class="material-symbols-rounded" style="font-size: 13px;">schedule</span> Na bieżąco</span>`;
       }
 
       if (detail.year) {
@@ -1046,26 +1046,13 @@ function renderSeasonEpisodes(shouldScroll = true) {
     }
 
     epRow.innerHTML = `
-      <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-width: 0; padding-right: 8px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span class="material-symbols-rounded ${isWatched ? 'filled' : ''}" style="color: ${isWatched ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-outline-variant)'}; flex-shrink: 0; font-size: 24px;">
-            ${isWatched ? 'check_box' : 'check_box_outline_blank'}
-          </span>
-          <span style="font-weight: 700; font-size: 0.95rem; color: var(--md-sys-color-on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-            ${e}. ${epTitle}
-          </span>
-        </div>
-        <div style="font-size: 0.75rem; color: var(--md-sys-color-on-surface-variant); padding-left: 32px;">
-          ${epMetaInfo}
-        </div>
-        <div style="padding-left: 32px;">
-          ${summaryHtml}
-        </div>
-      </div>
-      <div style="flex-shrink: 0; margin-top: 2px;">
-        <span class="m3-chip" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 600;">
-          ${isWatched ? 'Obejrzany' : 'Oznacz'}
-        </span>
+      <button type="button" class="m3-icon-btn m3-ep-check" role="checkbox" aria-checked="${isWatched}" aria-label="Odcinek ${e} obejrzany">
+        <span class="material-symbols-rounded ${isWatched ? 'filled' : ''}" aria-hidden="true">${isWatched ? 'check_box' : 'check_box_outline_blank'}</span>
+      </button>
+      <div class="m3-ep-body">
+        <div class="m3-ep-title">${e}. ${epTitle}</div>
+        <div class="m3-ep-info">${epMetaInfo}</div>
+        ${summaryHtml}
       </div>
     `;
 
@@ -1463,30 +1450,30 @@ function buildSeriesAssistantBubble(outputEl) {
 
   assistantBubble.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--md-sys-color-outline-variant); padding-bottom: 4px;">
-      <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: #a855f7;">
+      <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--md-sys-color-primary);">
         <span class="material-symbols-rounded" style="font-size: 16px;">auto_awesome</span>
         <span>Asystent Serialu</span>
       </div>
       <div style="display: flex; align-items: center; gap: 6px;">
-        <button type="button" class="m3-chip" id="collapse-${msgId}" style="font-size: 0.7rem; padding: 2px 6px; gap: 4px; display: inline-flex; align-items: center;" title="Rozwiń / Zwiń tekst">
+        <button type="button" class="m3-chip" id="collapse-${msgId}" style="display: inline-flex; align-items: center;" title="Rozwiń / Zwiń tekst">
           <span class="material-symbols-rounded" id="collapse-icon-${msgId}" style="font-size: 13px;">unfold_more</span>
           <span id="collapse-text-${msgId}">Rozwiń</span>
         </button>
-        <button type="button" class="m3-chip" id="copy-${msgId}" style="font-size: 0.7rem; padding: 2px 6px; gap: 4px; display: inline-flex; align-items: center;" title="Kopiuj do schowka">
+        <button type="button" class="m3-chip" id="copy-${msgId}" style="display: inline-flex; align-items: center;" title="Kopiuj do schowka">
           <span class="material-symbols-rounded" style="font-size: 13px;">content_copy</span>
           <span>Kopiuj</span>
         </button>
       </div>
     </div>
-    <details class="m3-ai-thought-accordion" id="thought-${msgId}" style="display: none; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.2); border-radius: 6px; padding: 4px 8px; font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant);">
-      <summary style="cursor: pointer; font-weight: 700; color: #a855f7; display: flex; align-items: center; gap: 6px; user-select: none;">
+    <details class="m3-ai-thought-accordion" id="thought-${msgId}" style="display: none; background: var(--md-sys-color-surface-container-highest); border: 1px solid transparent; border-radius: var(--md-corner-s); padding: 4px 8px; font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant);">
+      <summary style="cursor: pointer; font-weight: 700; color: var(--md-sys-color-primary); display: flex; align-items: center; gap: 6px; user-select: none;">
         <span class="material-symbols-rounded" style="font-size: 15px;">psychology</span>
         <span>Tok myślenia (<span id="count-${msgId}">0 słów</span>)</span>
       </summary>
-      <div id="text-${msgId}" style="margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(168, 85, 247, 0.15); line-height: 1.4; font-style: italic; white-space: pre-wrap; max-height: 100px; overflow-y: auto;"></div>
+      <div id="text-${msgId}" style="margin-top: 4px; padding-top: 4px; border-top: 1px solid transparent; line-height: 1.4; font-style: italic; white-space: pre-wrap; max-height: 100px; overflow-y: auto;"></div>
     </details>
     <div id="content-${msgId}" style="line-height: 1.55; max-height: 90px; overflow-y: auto; position: relative; mask-image: linear-gradient(to bottom, black 50%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%); transition: max-height 0.25s ease;">
-      <div style="display: flex; align-items: center; gap: 6px; color: #a855f7;">
+      <div style="display: flex; align-items: center; gap: 6px; color: var(--md-sys-color-primary);">
         <span class="material-symbols-rounded" style="animation: spin 1s linear infinite; font-size: 16px;">auto_awesome</span>
         <span style="font-weight: 600;">Asystent analizuje fabułę bez spoilerów...</span>
       </div>

@@ -97,3 +97,13 @@ Decyzje sprzed założenia rejestru opisują wiadomości commitów (`git log`).
 - **Dlaczego:** 759 z 765 filmów nie miało gatunku i czasu, więc wykres gatunków był pusty, a czas szacunkowy;
   „The Border (2014)” z dwoma obejrzanymi sezonami dostawał jednoodcinkowy serial z 2013 roku.
 - **Źródło:** `tests/test_napraw_biblioteke.py`, `e2e/statystyki-czas.spec.js`, próba na kopii biblioteki.
+
+## 2026-12-22 — Interfejs według Material 3 Expressive z paletą liczoną z koloru użytkownika
+- **Wybrano:** wszystkie role kolorów liczy `static/js/modules/palette.js` (schemat TonalSpot, specyfikacja 2025);
+  kształty i ruch są tokenami w `style.css`; przyciski, chipy i nawigacja biorą wymiary z klas, nie ze stylów inline.
+- **Wybrano:** biblioteka `@material/material-color-utilities` leży w repo jako mały moduł ESM
+  (`npm run build:vendor`), bo testy ładują surowe moduły bez bundlera.
+- **Odrzucono:** własne przeliczanie HSL (zmieniało tylko część ról i nie pilnowało kontrastu) oraz Material Web
+  (wymagałby przepisania komponentów na web components).
+- **Dlaczego:** kolor przewodni nie zmieniał powierzchni, a kontrolki miały różne wysokości i ucięte etykiety.
+- **Źródło:** `e2e/m3-expressive.spec.js`, m3.material.io.

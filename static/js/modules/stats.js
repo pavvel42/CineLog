@@ -84,6 +84,11 @@ function showEpisodeCount(s) {
   return s.episodes_watched ? s.episodes_watched.length : (s.watched_count || 0);
 }
 
+// Chart.js rysuje na canvasie i nie rozumie var(--…), więc dostaje wyliczoną wartość roli.
+function themeColor(role) {
+  return getComputedStyle(document.documentElement).getPropertyValue(`--md-sys-color-${role}`).trim();
+}
+
 const DEFAULT_MOVIE_MINUTES = 105;
 const DEFAULT_EPISODE_MINUTES = 45;
 // Odcinki z importu TVTime mają czas w sekundach (1320 = 22 min); żaden odcinek nie trwa 600 minut.
@@ -232,9 +237,9 @@ function getChartThemeColors() {
   const isDark = document.documentElement.getAttribute("data-theme") !== "light";
   return {
     isDark,
-    textColor: isDark ? "rgba(255, 255, 255, 0.88)" : "rgba(28, 27, 31, 0.88)",
-    textMutedColor: isDark ? "rgba(255, 255, 255, 0.60)" : "rgba(28, 27, 31, 0.60)",
-    gridColor: isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.08)"
+    textColor: themeColor("on-surface"),
+    textMutedColor: themeColor("on-surface-variant"),
+    gridColor: themeColor("outline-variant")
   };
 }
 
@@ -253,7 +258,7 @@ function renderRatingsChart(ctxRatings, allRatings, { textColor, textMutedColor,
         datasets: [{
           label: "Liczba ocen",
           data: counts,
-          backgroundColor: ["#f2b8b5", "#e8def8", "#d0bcff", "#8b5cf6", "#6750a4"],
+          backgroundColor: themeColor("primary"),
           borderRadius: 8
         }]
       },
@@ -328,9 +333,9 @@ function renderGenresChart(ctxGenres, genreCountMap, { isDark, textColor }) {
         labels: genreLabels,
         datasets: [{
           data: genreValues,
-          backgroundColor: ["#d0bcff", "#38bdf8", "#34d399", "#f59e0b", "#f43f5e", "#a78bfa"],
+          backgroundColor: ["primary", "tertiary", "success", "warning", "info", "secondary"].map(themeColor),
           borderWidth: 2,
-          borderColor: isDark ? "#1e1b24" : "#ffffff"
+          borderColor: themeColor("surface-container")
         }]
       },
       options: {
@@ -367,11 +372,11 @@ function renderYearlyChart(ctxYearly, yearlyMap, { textColor, textMutedColor, gr
         datasets: [{
           label: "Liczba seansów",
           data: yearlyCounts.length > 0 ? yearlyCounts : [0, 0, 0, 0, 0],
-          borderColor: "#d0bcff",
-          backgroundColor: "rgba(208, 188, 255, 0.15)",
+          borderColor: themeColor("primary"),
+          backgroundColor: `${themeColor("primary")}26`,
           fill: true,
           tension: 0.35,
-          pointBackgroundColor: "#8b5cf6",
+          pointBackgroundColor: themeColor("primary"),
           pointRadius: 4
         }]
       },
@@ -440,28 +445,28 @@ function renderYearlyGoalCard() {
     <div style="background: var(--md-sys-color-surface-container); border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-corner-xl); padding: 14px; display: flex; flex-direction: column; gap: 10px;">
       <div style="display: flex; align-items: center; justify-content: space-between;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span class="material-symbols-rounded" style="color: #eab308; font-size: 22px;">military_tech</span>
+          <span class="material-symbols-rounded" style="color: var(--md-sys-color-warning); font-size: 22px;">military_tech</span>
           <div>
             <div style="font-weight: 700; font-size: 0.88rem;">Wyzwanie Filmowe ${currentYear}</div>
             <div style="font-size: 0.74rem; color: var(--md-sys-color-on-surface-variant);">Twój osobisty cel liczby seansów w tym roku</div>
           </div>
         </div>
-        <button type="button" class="m3-chip" id="m3-btn-change-yearly-goal" style="font-size: 0.72rem; padding: 3px 8px;">
+        <button type="button" class="m3-chip" id="m3-btn-change-yearly-goal">
           <span class="material-symbols-rounded" style="font-size: 14px;">edit</span> Cel: ${savedGoal}
         </button>
       </div>
 
       <div style="display: flex; align-items: baseline; justify-content: space-between;">
-        <div style="font-size: 1.3rem; font-weight: 800; color: var(--md-sys-color-primary);">
+        <div style="font-size: 1.3rem; font-weight: 700; color: var(--md-sys-color-primary);">
           ${watchedThisYear} <span style="font-size: 0.85rem; font-weight: 600; color: var(--md-sys-color-on-surface-variant);">/ ${savedGoal} filmów (${pct}%)</span>
         </div>
-        <div style="font-size: 0.75rem; font-weight: 600; color: ${pct >= 100 ? '#10b981' : 'var(--md-sys-color-primary)'};">
+        <div style="font-size: 0.75rem; font-weight: 600; color: ${pct >= 100 ? 'var(--md-sys-color-success)' : 'var(--md-sys-color-primary)'};">
           ${pct >= 100 ? '🎉 Cel osiągnięty!' : `Pozostało ${Math.max(savedGoal - watchedThisYear, 0)} filmów`}
         </div>
       </div>
 
-      <div style="width: 100%; height: 8px; background: var(--md-sys-color-surface-container-highest); border-radius: 999px; overflow: hidden;">
-        <div style="width: ${pct}%; height: 100%; background: linear-gradient(90deg, #8b5cf6, #3b82f6); border-radius: 999px; transition: width 0.3s ease;"></div>
+      <div style="width: 100%; height: 8px; background: var(--md-sys-color-surface-container-highest); border-radius: var(--md-corner-full); overflow: hidden;">
+        <div style="width: ${pct}%; height: 100%; background: var(--md-sys-color-primary); border-radius: var(--md-corner-full); transition: width 0.3s ease;"></div>
       </div>
     </div>
   `;
@@ -559,7 +564,7 @@ function renderDirectorMasteryBadges() {
     const pct = totalTitles > 0 ? Math.round((watchedCount / totalTitles) * 100) : 0;
 
     let badgeIcon = "military_tech";
-    let badgeColor = "#71717a";
+    let badgeColor = "var(--md-sys-color-outline-variant)";
     let badgeRank = "Początkujący";
 
     if (pct === 100) {
@@ -601,22 +606,18 @@ function renderDirectorMasteryBadges() {
   directorsWithStats.forEach(dir => {
     const card = document.createElement("div");
     card.className = "m3-director-badge-card";
-    card.style.cssText = "background: var(--md-sys-color-surface-container); border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-corner-lg); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; transition: transform 0.2s ease, border-color 0.2s ease; user-select: none;";
-    
-    card.onmouseenter = () => { card.style.borderColor = dir.badgeColor; card.style.transform = "translateY(-2px)"; };
-    card.onmouseleave = () => { card.style.borderColor = "var(--md-sys-color-outline-variant)"; card.style.transform = "translateY(0)"; };
 
     card.innerHTML = `
       <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
         <img src="${escapeHtml(safeUrl(dir.avatar))}" alt="${escapeHtml(dir.name)}" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid ${dir.badgeColor}; flex-shrink: 0; background: var(--md-sys-color-surface-container-highest);" data-fallback-src="static/icons/favicon.png">
         <div style="min-width: 0;">
           <div style="font-weight: 700; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(dir.name)}</div>
-          <div style="font-size: 0.72rem; color: ${dir.badgeColor}; font-weight: 600;">${dir.badgeRank}</div>
+          <div style="font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600;">${dir.badgeRank}</div>
         </div>
       </div>
       <div style="text-align: right; flex-shrink: 0;">
-        <div style="font-size: 0.88rem; font-weight: 800; color: var(--md-sys-color-primary);">${dir.watchedCount}/${dir.totalTitles}</div>
-        <div style="font-size: 0.68rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600;">${dir.pct}%</div>
+        <div style="font-size: 0.88rem; font-weight: 700; color: var(--md-sys-color-primary);">${dir.watchedCount}/${dir.totalTitles}</div>
+        <div style="font-size: 0.6875rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600;">${dir.pct}%</div>
       </div>
     `;
 
@@ -633,7 +634,7 @@ function resolveDirectorBadge(pct) {
   if (pct >= 75) return { color: "#eab308", rank: "🥇 Złota Odznaka Reżyserska" };
   if (pct >= 50) return { color: "#94a3b8", rank: "🥈 Srebrna Odznaka Reżyserska" };
   if (pct >= 25) return { color: "#b45309", rank: "🥉 Brązowa Odznaka Reżyserska" };
-  return { color: "#71717a", rank: "🎬 Początkujący Kinoman" };
+  return { color: "var(--md-sys-color-outline-variant)", rank: "🎬 Początkujący Kinoman" };
 }
 
 function processDirectorFilmography(dir) {
@@ -676,7 +677,7 @@ function renderDirectorModalHeader(dir, filmography) {
   if (badgeEl) {
     badgeEl.textContent = badge.rank;
     badgeEl.style.borderColor = badge.color;
-    badgeEl.style.color = badge.color;
+    badgeEl.style.color = "var(--md-sys-color-on-surface)";
   }
   if (statsEl) {
     statsEl.textContent = `Obejrzano ${filmography.watchedList.length} z ${filmography.totalTitles} filmów (${filmography.pct}%) • Reżyseria: ${dir.name}`;
@@ -719,10 +720,10 @@ function buildDirectorFooterHtml(item) {
     const stars = item.userRating ? `★ ${item.userRating}/5` : "✓ Obejrzano";
     return `
       <div style="display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 6px 8px 8px 8px;">
-        <span style="font-size: 0.72rem; font-weight: 700; color: #10b981; display: flex; align-items: center; gap: 3px;">
+        <span style="font-size: 0.72rem; font-weight: 700; color: var(--md-sys-color-success); display: flex; align-items: center; gap: 3px;">
           <span class="material-symbols-rounded" style="font-size: 14px;">check_circle</span> ${stars}
         </span>
-        <button type="button" class="m3-chip" style="font-size: 0.65rem; padding: 2px 6px;">Szczegóły</button>
+        <button type="button" class="m3-chip">Szczegóły</button>
       </div>
     `;
   }
@@ -732,13 +733,13 @@ function buildDirectorFooterHtml(item) {
         <span style="font-size: 0.7rem; font-weight: 700; color: var(--md-sys-color-primary); display: flex; align-items: center; gap: 3px;">
           <span class="material-symbols-rounded" style="font-size: 14px;">bookmark</span> Na liście
         </span>
-        <button type="button" class="m3-chip" style="font-size: 0.65rem; padding: 2px 6px;">Szczegóły</button>
+        <button type="button" class="m3-chip">Szczegóły</button>
       </div>
     `;
   }
   return `
     <div style="margin-top: auto; padding: 6px 8px 8px 8px;">
-      <button type="button" class="m3-btn-action-primary m3-btn-add-dir-movie" style="width: 100%; justify-content: center; font-size: 0.7rem; padding: 4px 6px; border-radius: var(--md-corner-full); font-weight: 700; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);">
+      <button type="button" class="m3-btn-action-primary m3-btn-add-dir-movie" style="width: 100%; justify-content: center; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);">
         <span class="material-symbols-rounded" style="font-size: 14px;">add</span> Do listy
       </button>
     </div>
@@ -756,7 +757,7 @@ function bindDirectorCardActions(itemCard, item, dir, activeTab) {
 
 function buildDirectorMovieCard(item, dir, activeTab) {
   const itemCard = document.createElement("div");
-  itemCard.style.cssText = "background: var(--md-sys-color-surface-container); border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-corner-lg); overflow: hidden; display: flex; flex-direction: column; transition: transform 0.2s ease;";
+  itemCard.style.cssText = "background: var(--md-sys-color-surface-container); border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-corner-l); overflow: hidden; display: flex; flex-direction: column; transition: transform 0.2s ease;";
 
   if (item.isWatched || item.isWatchlist) {
     bindDirectorCardActions(itemCard, item, dir, activeTab);
@@ -766,7 +767,7 @@ function buildDirectorMovieCard(item, dir, activeTab) {
     ${buildDirectorPosterHtml(item)}
     <div style="padding: 6px 8px 0 8px;">
       <div style="font-weight: 700; font-size: 0.78rem; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
-      <div style="font-size: 0.68rem; color: var(--md-sys-color-on-surface-variant); margin-top: 2px;">${item.year || ''}</div>
+      <div style="font-size: 0.6875rem; color: var(--md-sys-color-on-surface-variant); margin-top: 2px;">${item.year || ''}</div>
     </div>
     ${buildDirectorFooterHtml(item)}
   `;

@@ -176,7 +176,7 @@ function setupKeyVisibilityToggle(btnId, inputId) {
 
 const KEYS_BOX_INFO = { background: "var(--md-sys-color-surface-container)", color: "var(--md-sys-color-on-surface)", border: "1px solid var(--md-sys-color-outline-variant)" };
 const KEYS_BOX_BUSY = { background: "var(--md-sys-color-surface-container-high)", color: "var(--md-sys-color-primary)", border: "1px solid var(--md-sys-color-outline-variant)" };
-const KEYS_BOX_ERROR = { background: "rgba(239, 68, 68, 0.12)", color: "#ef4444", border: "1px solid rgba(239, 68, 68, 0.35)" };
+const KEYS_BOX_ERROR = { background: "var(--md-sys-color-error-container)", color: "var(--md-sys-color-on-error-container)", border: "1px solid transparent" };
 
 function setKeysStatusBox(style, html) {
   const box = document.getElementById("m3-keys-test-status");
@@ -429,14 +429,14 @@ if (btnAiTest) {
 
     if (statusBox) {
       if (res.success) {
-        statusBox.style.background = "rgba(16, 185, 129, 0.12)";
-        statusBox.style.color = "#10b981";
-        statusBox.style.border = "1px solid rgba(16, 185, 129, 0.35)";
+        statusBox.style.background = "var(--md-sys-color-success-container)";
+        statusBox.style.color = "var(--md-sys-color-success)";
+        statusBox.style.border = "1px solid transparent";
         statusBox.innerHTML = `🟢 <strong>Połączono pomyślnie!</strong> Model <em>${escapeHtml(res.model)}</em> odpowiedział w ${escapeHtml(res.elapsed)}ms.`;
       } else {
-        statusBox.style.background = "rgba(239, 68, 68, 0.12)";
-        statusBox.style.color = "#ef4444";
-        statusBox.style.border = "1px solid rgba(239, 68, 68, 0.35)";
+        statusBox.style.background = "var(--md-sys-color-error-container)";
+        statusBox.style.color = "var(--md-sys-color-on-error-container)";
+        statusBox.style.border = "1px solid transparent";
         statusBox.innerHTML = `🔴 <strong>Błąd połączenia:</strong> ${escapeHtml(res.error)}`;
       }
     }

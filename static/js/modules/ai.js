@@ -315,8 +315,8 @@ export function formatAiMarkdown(text) {
     .replace(/>/g, "&gt;")
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    .replace(/^### (.*$)/gim, '<h4 style="margin: 12px 0 6px 0; color: #a855f7; font-size: 0.95rem; font-weight: 700;">$1</h4>')
-    .replace(/^## (.*$)/gim, '<h3 style="margin: 14px 0 8px 0; color: #a855f7; font-size: 1.05rem; font-weight: 800;">$1</h3>')
+    .replace(/^### (.*$)/gim, '<h4 style="margin: 12px 0 6px 0; color: var(--md-sys-color-primary); font-size: 0.95rem; font-weight: 700;">$1</h4>')
+    .replace(/^## (.*$)/gim, '<h3 style="margin: 14px 0 8px 0; color: var(--md-sys-color-primary); font-size: 1.05rem; font-weight: 700;">$1</h3>')
     .replace(/\n\n/g, '<br><br>')
     .replace(/\n- /g, '<br>• ')
     .replace(/\n\d+\. /g, (match) => `<br>${match.trim()} `);

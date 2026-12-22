@@ -129,6 +129,21 @@ async function loadData(targetMode = null) {
   updateDemoBannerVisibility();
 }
 
+// Etykiety dolnej nawigacji muszą zmieścić się w jednym wierszu na ekranie 360 dp.
+const BOTTOM_NAV_ITEMS = {
+  movies: [["all", "movie_filter", "Wszystkie"], ["watched", "check_circle", "Obejrzane"], ["watchlist", "bookmark", "Lista"], ["upcoming", "event_upcoming", "Premiery"], ["recommendations", "auto_awesome", "Dla Ciebie"]],
+  shows: [["all", "tv", "Wszystkie"], ["watching", "play_circle", "Oglądane"], ["watchlist", "bookmark", "Lista"], ["upcoming", "event_upcoming", "Premiery"], ["recommendations", "auto_awesome", "Dla Ciebie"]],
+};
+
+function renderBottomNav(mode) {
+  document.querySelectorAll(".m3-bottom-nav-item").forEach((item, index) => {
+    const [tab, icon, label] = BOTTOM_NAV_ITEMS[mode === "movies" ? "movies" : "shows"][index];
+    item.setAttribute("data-tab", tab);
+    item.querySelector(".material-symbols-rounded").innerText = icon;
+    item.querySelector(":scope > span").innerText = label;
+  });
+}
+
 function setMode(mode) {
   state.mode = mode;
   localStorage.setItem("cinelog_mode", mode);
@@ -142,58 +157,21 @@ function setMode(mode) {
   const mobileBtnMovies = document.getElementById("m3-mobile-btn-movies");
   const mobileBtnShows = document.getElementById("m3-mobile-btn-shows");
 
-  if (mode === "movies") {
-    if (btnMovies) btnMovies.classList.add("active");
-    if (btnShows) btnShows.classList.remove("active");
-    if (mobileBtnMovies) {
-      mobileBtnMovies.style.background = "var(--md-sys-color-primary)";
-      mobileBtnMovies.style.color = "var(--md-sys-color-on-primary)";
-    }
-    if (mobileBtnShows) {
-      mobileBtnShows.style.background = "transparent";
-      mobileBtnShows.style.color = "var(--md-sys-color-on-surface-variant)";
-    }
-    if (navMovies) navMovies.style.display = "flex";
-    if (navShows) navShows.style.display = "none";
-    if (fabText) fabText.innerText = "Dodaj film";
+  const isMovies = mode === "movies";
+  [[btnMovies, isMovies], [mobileBtnMovies, isMovies], [btnShows, !isMovies], [mobileBtnShows, !isMovies]].forEach(([btn, active]) => {
+    if (!btn) return;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+  if (navMovies) navMovies.style.display = isMovies ? "flex" : "none";
+  if (navShows) navShows.style.display = isMovies ? "none" : "flex";
+  if (fabText) fabText.innerText = isMovies ? "Dodaj film" : "Dodaj serial";
+  renderBottomNav(mode);
 
-    const bnav = document.querySelector(".m3-bottom-nav");
-    if (bnav) {
-      const items = bnav.querySelectorAll(".m3-bottom-nav-item");
-      if (items[0]) { items[0].setAttribute("data-tab", "all"); const icon = items[0].querySelector(".material-symbols-rounded"); if (icon) icon.innerText = "movie_filter"; const text = items[0].querySelector("span:not(.material-symbols-rounded)"); if (text) text.innerText = "Wszystkie"; }
-      if (items[1]) { items[1].setAttribute("data-tab", "watched"); const icon = items[1].querySelector(".material-symbols-rounded"); if (icon) icon.innerText = "check_circle"; const text = items[1].querySelector("span:not(.material-symbols-rounded)"); if (text) text.innerText = "Obejrzane"; }
-      if (items[2]) { items[2].setAttribute("data-tab", "watchlist"); const icon = items[2].querySelector(".material-symbols-rounded"); if (icon) icon.innerText = "bookmark"; const text = items[2].querySelector("span:not(.material-symbols-rounded)"); if (text) text.innerText = "Do obejrzenia"; }
-      if (items[3]) { items[3].setAttribute("data-tab", "upcoming"); const icon = items[3].querySelector(".material-symbols-rounded"); if (icon) icon.innerText = "event_upcoming"; const text = items[3].querySelector("span:not(.material-symbols-rounded)"); if (text) text.innerText = "Nadchodzące"; }
-      if (items[4]) { items[4].setAttribute("data-tab", "recommendations"); const icon = items[4].querySelector(".material-symbols-rounded"); if (icon) icon.innerText = "auto_awesome"; const text = items[4].querySelector("span:not(.material-symbols-rounded)"); if (text) text.innerText = "Dla Ciebie"; }
-    }
-
+  if (isMovies) {
     if (state.activeMovieTab === "watching") state.activeMovieTab = "watched";
     switchTab(state.activeMovieTab || "all");
   } else {
-    if (btnShows) btnShows.classList.add("active");
-    if (btnMovies) btnMovies.classList.remove("active");
-    if (mobileBtnShows) {
-      mobileBtnShows.style.background = "var(--md-sys-color-primary)";
-      mobileBtnShows.style.color = "var(--md-sys-color-on-primary)";
-    }
-    if (mobileBtnMovies) {
-      mobileBtnMovies.style.background = "transparent";
-      mobileBtnMovies.style.color = "var(--md-sys-color-on-surface-variant)";
-    }
-    if (navShows) navShows.style.display = "flex";
-    if (navMovies) navMovies.style.display = "none";
-    if (fabText) fabText.innerText = "Dodaj serial";
-
-    const bnav = document.querySelector(".m3-bottom-nav");
-    if (bnav) {
-      const items = bnav.querySelectorAll(".m3-bottom-nav-item");
-      if (items[0]) { items[0].setAttribute("data-tab", "all"); const icon = items[0].querySelector(".material-symbols-rounded"); if (icon) icon.innerText = "tv"; const text = items[0].querySelector("span:not(.material-symbols-rounded)"); if (text) text.innerText = "Wszystkie"; }
-      if (items[1]) { items[1].setAttribute("data-tab", "watching"); const icon = items[1].querySelector(".material-symbols-rounded"); if (icon) icon.innerText = "play_circle"; const text = items[1].querySelector("span:not(.material-symbols-rounded)"); if (text) text.innerText = "Oglądane"; }
-      if (items[2]) { items[2].setAttribute("data-tab", "watchlist"); const icon = items[2].querySelector(".material-symbols-rounded"); if (icon) icon.innerText = "bookmark"; const text = items[2].querySelector("span:not(.material-symbols-rounded)"); if (text) text.innerText = "Do obejrzenia"; }
-      if (items[3]) { items[3].setAttribute("data-tab", "upcoming"); const icon = items[3].querySelector(".material-symbols-rounded"); if (icon) icon.innerText = "event_upcoming"; const text = items[3].querySelector("span:not(.material-symbols-rounded)"); if (text) text.innerText = "Nadchodzące"; }
-      if (items[4]) { items[4].setAttribute("data-tab", "recommendations"); const icon = items[4].querySelector(".material-symbols-rounded"); if (icon) icon.innerText = "auto_awesome"; const text = items[4].querySelector("span:not(.material-symbols-rounded)"); if (text) text.innerText = "Dla Ciebie"; }
-    }
-
     if (state.activeShowTab === "watched") state.activeShowTab = "watching";
     switchTab(state.activeShowTab || "all");
   }
@@ -215,6 +193,10 @@ function switchTab(tabId) {
   const upcomingHub = document.getElementById("m3-upcoming-container");
   const toolbarRow = document.querySelector(".m3-unified-toolbar-row");
   const searchBar = document.querySelector(".m3-search-bar");
+  const fab = document.getElementById("m3-fab-add");
+
+  // W „Dla Ciebie” główną akcją jest pytanie do asystenta; FAB zasłaniałby przycisk wysyłania.
+  if (fab) fab.hidden = tabId === "recommendations" || tabId === "for_you";
 
   if (moviesGrid) moviesGrid.style.display = "none";
   if (showsGrid) showsGrid.style.display = "none";
@@ -239,16 +221,16 @@ function switchTab(tabId) {
     const sortOptAsc = document.getElementById("m3-sort-opt-asc");
     if (sortOptDefault) {
       if (tabId === "watchlist") {
-        sortOptDefault.innerText = "Ostatnio dodane do listy (Domyślne)";
+        sortOptDefault.innerText = "Ostatnio dodane do listy";
         if (sortOptAsc) sortOptAsc.innerText = "Data dodania: od najstarszych";
       } else if (tabId === "watched") {
-        sortOptDefault.innerText = "Ostatnio obejrzane (Domyślne)";
+        sortOptDefault.innerText = "Ostatnio obejrzane";
         if (sortOptAsc) sortOptAsc.innerText = "Data obejrzenia: od najstarszych";
       } else if (tabId === "watching") {
-        sortOptDefault.innerText = "Ostatnio kontynuowane (Domyślne)";
+        sortOptDefault.innerText = "Ostatnio kontynuowane";
         if (sortOptAsc) sortOptAsc.innerText = "Data: od najstarszych";
       } else {
-        sortOptDefault.innerText = "Ostatnio dodane / aktywność (Domyślne)";
+        sortOptDefault.innerText = "Ostatnio dodane / aktywność";
         if (sortOptAsc) sortOptAsc.innerText = "Data: od najstarszych";
       }
     }
@@ -399,7 +381,7 @@ function initHeaderSearchHandlers() {
   if (searchInput) {
     let searchRenderTimer = null;
     searchInput.addEventListener("input", () => {
-      if (searchClear) searchClear.style.display = searchInput.value ? "inline-block" : "none";
+      if (searchClear) searchClear.style.display = searchInput.value ? "inline-flex" : "none";
       clearTimeout(searchRenderTimer);
       searchRenderTimer = setTimeout(renderCurrentMode, 180);
     });
@@ -436,6 +418,38 @@ function initScrollTopButton() {
   scrollTopBtn.addEventListener("click", () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+}
+
+function initFabCollapse() {
+  const fab = document.getElementById("m3-fab-add");
+  if (!fab) return;
+  let lastY = window.scrollY;
+  window.addEventListener("scroll", () => {
+    const delta = window.scrollY - lastY;
+    if (Math.abs(delta) < 8) return;
+    fab.classList.toggle("collapsed", delta > 0 && window.scrollY > 80);
+    lastY = window.scrollY;
+  }, { passive: true });
+}
+
+function initRailToggle() {
+  const toggle = document.getElementById("m3-rail-toggle");
+  if (!toggle) return;
+  const render = () => {
+    const collapsed = document.documentElement.dataset.rail === "collapsed";
+    const label = collapsed ? "Rozwiń menu" : "Zwiń menu";
+    toggle.setAttribute("aria-label", label);
+    toggle.title = label;
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+    toggle.querySelector(".material-symbols-rounded").innerText = collapsed ? "menu" : "menu_open";
+  };
+  toggle.addEventListener("click", () => {
+    const next = document.documentElement.dataset.rail === "collapsed" ? "expanded" : "collapsed";
+    document.documentElement.dataset.rail = next;
+    localStorage.setItem("cinelog_rail", next);
+    render();
+  });
+  render();
 }
 
 function bindSheetCloseButton(buttonId, sheetId) {
@@ -621,6 +635,8 @@ function initApp() {
     initHeaderSearchHandlers();
     initSortSelectorHandler();
     initScrollTopButton();
+    initFabCollapse();
+    initRailToggle();
     initModalCloseHandlers();
     initHorizontalWheelScrolling();
     initEnvSwitcherHandlers();

@@ -659,7 +659,7 @@ function renderVodSubscriptionsChecklist(country) {
       label.className = `m3-vod-check-item ${isChecked ? 'active' : ''}`;
       
       const monogram = (item.label || item.value || "VOD").replace(/[^a-zA-Z0-9]/g, "").substring(0, 3).toUpperCase();
-      const fallbackBadge = `<span class="m3-vod-badge-fallback" style="background-color: ${item.color || 'var(--md-sys-color-primary)'}; color: #fff; font-size: 0.62rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px;">${monogram}</span>`;
+      const fallbackBadge = `<span class="m3-vod-badge-fallback" style="background-color: ${item.color || 'var(--md-sys-color-primary)'}; color: #fff; font-size: 0.6875rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 4px;">${monogram}</span>`;
 
       const logoHtml = item.logo 
         ? `<img src="${escapeHtml(safeUrl(item.logo))}" alt="${escapeHtml(item.label)}" class="m3-vod-item-logo" data-fallback-display="inline-flex"><span style="display: none;">${fallbackBadge}</span>`
@@ -896,7 +896,7 @@ export function renderTopVodFilterBar(country, onFilterChange) {
     btn.title = item.label;
 
     const monogram = (item.label || item.value || "VOD").replace(/[^a-zA-Z0-9]/g, "").substring(0, 3).toUpperCase();
-    const fallbackBadge = `<span class="m3-vod-badge-fallback" style="background-color: ${item.color || 'var(--md-sys-color-primary)'}; color: #fff; font-size: 0.62rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px;">${monogram}</span>`;
+    const fallbackBadge = `<span class="m3-vod-badge-fallback" style="background-color: ${item.color || 'var(--md-sys-color-primary)'}; color: #fff; font-size: 0.6875rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--md-corner-s);">${monogram}</span>`;
 
     const logoHtml = item.logo
       ? `<img src="${item.logo}" alt="${item.label}" class="m3-vod-chip-logo" data-fallback-display="inline-flex"><span style="display: none;">${fallbackBadge}</span>`

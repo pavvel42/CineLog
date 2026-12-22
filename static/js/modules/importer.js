@@ -465,15 +465,15 @@ function renderImportPreview() {
     parsedImportCandidates.slice(0, 8).forEach(item => {
       const row = document.createElement("div");
       row.className = "m3-import-sample-row";
-      row.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--md-sys-color-surface-container); border-radius: 8px; font-size: 0.78rem; gap: 8px;";
+      row.style.cssText = "display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-s); font-size: 0.78rem; gap: 8px;";
       
       const starHtml = item.rating 
         ? `<span style="color: var(--md-sys-color-primary); font-weight: 700;">★ ${escapeHtml(item.rating)}/5</span>` 
         : `<span style="color: var(--md-sys-color-outline-variant);">Brak oceny</span>`;
 
       const dupBadge = item._isDuplicate 
-        ? `<span style="font-size: 0.65rem; background: var(--md-sys-color-outline-variant); color: var(--md-sys-color-on-surface); padding: 1px 6px; border-radius: 999px;">Duplikat (pomiń)</span>` 
-        : `<span style="font-size: 0.65rem; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-primary); padding: 1px 6px; border-radius: 999px; font-weight: 700;">NOWY</span>`;
+        ? `<span style="font-size: 0.6875rem; background: var(--md-sys-color-outline-variant); color: var(--md-sys-color-on-surface); padding: 1px 6px; border-radius: var(--md-corner-full);">Duplikat (pomiń)</span>` 
+        : `<span style="font-size: 0.6875rem; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-primary); padding: 1px 6px; border-radius: var(--md-corner-full); font-weight: 700;">NOWY</span>`;
 
       row.innerHTML = `
         <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">

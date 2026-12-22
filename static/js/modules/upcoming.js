@@ -216,7 +216,7 @@ function renderUpcoming() {
   if (filtered.length === 0) {
     contentEl.innerHTML = `
       <div style="text-align: center; padding: 60px 24px; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-xl); border: 1px solid var(--md-sys-color-outline-variant); max-width: 650px; margin: 20px auto;">
-        <div style="width: 56px; height: 56px; border-radius: 16px; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
+        <div style="width: 56px; height: 56px; border-radius: var(--md-corner-l); background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
           <span class="material-symbols-rounded" style="font-size: 32px;">calendar_month</span>
         </div>
         <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--md-sys-color-on-surface); margin-bottom: 6px;">Jesteś na bieżąco!</h3>
@@ -224,7 +224,7 @@ function renderUpcoming() {
           Wszystkie seriale i filmy z Twojej biblioteki miały już premierę lub czekają na ogłoszenie daty kolejnego sezonu w TMDb.<br>
           Gdy stacja lub platforma VOD zapowie nowy odcinek, pojawi się on tutaj z odliczaniem dni.
         </p>
-        <button type="button" class="m3-btn-action-primary" data-action="refresh-upcoming" style="padding: 9px 18px; font-weight: 700;">
+        <button type="button" class="m3-btn-action-primary" data-action="refresh-upcoming">
           <span class="material-symbols-rounded" style="font-size: 18px;">sync</span>
           <span>Odśwież harmonogram</span>
         </button>

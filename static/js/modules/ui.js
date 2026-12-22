@@ -3,38 +3,20 @@
 // ==========================================================================
 
 import { state, isUserDatabaseDemo, getActiveEnvMode, fetchWithTimeout, escapeHtml } from './state.js';
+import { PALETTE_CACHE_KEY, buildPalette, normalizeSeed } from './palette.js';
 
-function hexToHsl(hex) {
-  if (!hex || typeof hex !== "string") hex = "#9333ea";
-  let c = hex.replace(/^#/, '');
-  if (c.length === 3) c = c.split('').map(x => x + x).join('');
-  if (c.length !== 6) c = "9333ea";
-  const num = parseInt(c, 16);
-  if (isNaN(num)) return { h: 270, s: 70, l: 60 };
+let lastPalettes = null;
 
-  let r = (num >> 16) / 255;
-  let g = ((num >> 8) & 255) / 255;
-  let b = (num & 255) / 255;
-
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h = 0, s = 0, l = (max + min) / 2;
-
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-      case g: h = (b - r) / d + 2; break;
-      case b: h = (r - g) / d + 4; break;
-    }
-    h /= 6;
+function palettesForSeed(colorSeed) {
+  const seed = normalizeSeed(colorSeed);
+  if (lastPalettes && lastPalettes.seed === seed) return lastPalettes;
+  lastPalettes = { seed, dark: buildPalette(seed, "dark"), light: buildPalette(seed, "light") };
+  try {
+    localStorage.setItem(PALETTE_CACHE_KEY, JSON.stringify(lastPalettes));
+  } catch (e) {
+    console.warn("Nie zapisano palety startowej (brak miejsca w localStorage):", e);
   }
-
-  return {
-    h: Math.round(h * 360),
-    s: Math.round(s * 100),
-    l: Math.round(l * 100)
-  };
+  return lastPalettes;
 }
 
 export function applyMaterial3Theme() {
@@ -48,26 +30,15 @@ export function applyMaterial3Theme() {
     if (document.documentElement) {
       document.documentElement.setAttribute("data-theme", effectiveMode);
       const root = document.documentElement;
-      const { h, s } = hexToHsl(state.colorSeed);
-
-      if (effectiveMode === "dark") {
-        root.style.setProperty("--md-sys-color-primary", `hsl(${h}, ${Math.max(s, 70)}%, 78%)`);
-        root.style.setProperty("--md-sys-color-on-primary", `hsl(${h}, ${Math.max(s, 70)}%, 18%)`);
-        root.style.setProperty("--md-sys-color-primary-container", `hsl(${h}, ${Math.max(s, 55)}%, 32%)`);
-        root.style.setProperty("--md-sys-color-on-primary-container", `hsl(${h}, ${Math.max(s, 70)}%, 92%)`);
-        root.style.setProperty("--md-sys-color-surface-tint", `hsl(${h}, ${Math.max(s, 70)}%, 78%)`);
-      } else {
-        root.style.setProperty("--md-sys-color-primary", `hsl(${h}, ${Math.max(s, 70)}%, 42%)`);
-        root.style.setProperty("--md-sys-color-on-primary", `#ffffff`);
-        root.style.setProperty("--md-sys-color-primary-container", `hsl(${h}, ${Math.max(s, 65)}%, 90%)`);
-        root.style.setProperty("--md-sys-color-on-primary-container", `hsl(${h}, ${Math.max(s, 70)}%, 15%)`);
-        root.style.setProperty("--md-sys-color-surface-tint", `hsl(${h}, ${Math.max(s, 70)}%, 42%)`);
+      const palette = palettesForSeed(state.colorSeed)[effectiveMode];
+      for (const [role, color] of Object.entries(palette)) {
+        root.style.setProperty(`--md-sys-color-${role}`, color);
       }
     }
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute("content", effectiveMode === "dark" ? "#141218" : "#fef7ff");
+      metaTheme.setAttribute("content", palettesForSeed(state.colorSeed)[effectiveMode].surface);
     }
 
     document.querySelectorAll(".m3-theme-mode-btn").forEach(btn => {
@@ -101,7 +72,7 @@ export function showToastNotification(message, type = "success") {
   }
 
   const iconName = type === "error" ? "error" : (type === "warning" ? "warning" : (type === "info" ? "info" : "check_circle"));
-  const iconColor = type === "error" ? "#f43f5e" : (type === "warning" ? "#f59e0b" : "var(--md-sys-color-inverse-primary)");
+  const iconColor = type === "error" || type === "warning" ? "inherit" : "var(--md-sys-color-inverse-primary)";
 
   toast.innerHTML = `
     <span class="material-symbols-rounded m3-toast-icon" style="color: ${iconColor};">${iconName}</span>
@@ -249,7 +220,7 @@ export function updateEnvStatusModalContent(isBackendAvailable) {
       const pct = Math.min(100, Math.round((bytes / quotaBytes) * 100));
       const fmt = (b) => b >= 1024 * 1024 ? `${(b / (1024 * 1024)).toFixed(2)} MB` : `${Math.max(1, Math.round(b / 1024))} kB`;
       if (sizeSpan) {
-        const warnColor = pct >= 80 ? "var(--md-sys-color-error)" : (pct >= 50 ? "#f59e0b" : "inherit");
+        const warnColor = pct >= 80 ? "var(--md-sys-color-error)" : (pct >= 50 ? "var(--md-sys-color-warning)" : "inherit");
         sizeSpan.innerHTML = `Baza w localStorage: <strong style="color: ${warnColor};">${fmt(bytes)}</strong> z ~5 MB limitu przeglądarki (${pct}%)`;
       }
     } catch (e) {
@@ -290,9 +261,9 @@ export function updateEnvStatusModalContent(isBackendAvailable) {
   if (isBackendAvailable) {
     if (badge) {
       badge.innerText = "Połączono (Flask Backend)";
-      badge.style.background = "rgba(16, 185, 129, 0.2)";
-      badge.style.color = "#10b981";
-      badge.style.border = "1px solid rgba(16, 185, 129, 0.4)";
+      badge.style.background = "var(--md-sys-color-success-container)";
+      badge.style.color = "var(--md-sys-color-success)";
+      badge.style.border = "1px solid transparent";
     }
     if (desc) {
       desc.innerHTML = `🟢 <strong>Lokalny serwer Flask jest aktywny.</strong> Aplikacja może korzystać z backendu Python – dostępne jest wyszukiwanie filmów i seriali live z bazy TMDb oraz bezpośredni zapis na dysku.`;
@@ -368,20 +339,20 @@ export function updateEnvStatusModalContent(isBackendAvailable) {
   if (btnClient) btnClient.innerText = (currentMode === "client") ? "✓ Aktywny" : "Wybierz";
 
   if (currentMode === "flask" && cardFlask && isBackendAvailable) {
-    cardFlask.style.border = "1.5px solid #10b981";
-    cardFlask.style.background = "rgba(16, 185, 129, 0.08)";
+    cardFlask.style.border = "1.5px solid var(--md-sys-color-success)";
+    cardFlask.style.background = "var(--md-sys-color-success-container)";
   } else if (currentMode === "demo" && cardDemo) {
-    cardDemo.style.border = "1.5px solid #f59e0b";
-    cardDemo.style.background = "rgba(245, 158, 11, 0.08)";
+    cardDemo.style.border = "1.5px solid var(--md-sys-color-warning)";
+    cardDemo.style.background = "var(--md-sys-color-warning-container)";
   } else if (currentMode === "client" && cardClient) {
-    cardClient.style.border = "1.5px solid #38bdf8";
-    cardClient.style.background = "rgba(56, 189, 248, 0.08)";
+    cardClient.style.border = "1.5px solid var(--md-sys-color-info)";
+    cardClient.style.background = "var(--md-sys-color-info-container)";
   }
 
   // Quick Key Setup Guide
   if (guideBox) {
     guideBox.innerHTML = `
-      <div style="padding: 12px 14px; border-radius: 12px; background: var(--md-sys-color-surface-container-high); border: 1px solid var(--md-sys-color-outline-variant); font-size: 0.78rem; line-height: 1.55;">
+      <div style="padding: 12px 14px; border-radius: var(--md-corner-m); background: var(--md-sys-color-surface-container-high); border: 1px solid var(--md-sys-color-outline-variant); font-size: 0.78rem; line-height: 1.55;">
         <div style="font-weight: 700; margin-bottom: 6px; color: var(--md-sys-color-primary); display: flex; align-items: center; gap: 6px;">
           <span class="material-symbols-rounded" style="font-size: 16px;">key</span> Konfiguracja kluczy API:
         </div>
@@ -431,20 +402,20 @@ export function showM3ConfirmDialog({
       document.body.appendChild(dialogEl);
     }
 
-    const iconBg = isDestructive ? "rgba(239, 68, 68, 0.15)" : "var(--md-sys-color-primary-container)";
-    const iconFg = isDestructive ? "#ef4444" : "var(--md-sys-color-on-primary-container)";
-    const confirmBtnBg = isDestructive ? "#ef4444" : "var(--md-sys-color-primary)";
-    const confirmBtnFg = isDestructive ? "#ffffff" : "var(--md-sys-color-on-primary)";
+    const iconBg = isDestructive ? "var(--md-sys-color-error-container)" : "var(--md-sys-color-primary-container)";
+    const iconFg = isDestructive ? "var(--md-sys-color-on-error-container)" : "var(--md-sys-color-on-primary-container)";
+    const confirmBtnBg = isDestructive ? "var(--md-sys-color-error)" : "var(--md-sys-color-primary)";
+    const confirmBtnFg = isDestructive ? "var(--md-sys-color-on-error)" : "var(--md-sys-color-on-primary)";
 
     dialogEl.innerHTML = `
       <div class="m3-dialog-card" role="dialog" aria-modal="true">
-        <div style="width: 48px; height: 48px; border-radius: 14px; background: ${iconBg}; color: ${iconFg}; display: flex; align-items: center; justify-content: center; margin-bottom: 14px;">
+        <div style="width: 48px; height: 48px; border-radius: var(--md-corner-l); background: ${iconBg}; color: ${iconFg}; display: flex; align-items: center; justify-content: center; margin-bottom: 14px;">
           <span class="material-symbols-rounded" style="font-size: 26px;">${icon}</span>
         </div>
         <h3 class="m3-dialog-title">${escapeHtml(title)}</h3>
         <div class="m3-dialog-message">${sformatujTrescOkna(message)}</div>
         <div class="m3-dialog-actions">
-          <button type="button" class="m3-chip" id="m3-dialog-btn-cancel" style="padding: 10px 18px; font-weight: 700; border-radius: var(--md-corner-full);">${escapeHtml(cancelText)}</button>
+          <button type="button" class="m3-chip" id="m3-dialog-btn-cancel">${escapeHtml(cancelText)}</button>
           <button type="button" class="m3-btn-action-primary" id="m3-dialog-btn-confirm" style="background: ${confirmBtnBg}; color: ${confirmBtnFg}; padding: 10px 22px; font-weight: 700; border-radius: var(--md-corner-full);">${escapeHtml(confirmText)}</button>
         </div>
       </div>
