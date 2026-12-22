@@ -19,6 +19,9 @@ Tryby:
     # naprawa pliku eksportu do nowego pliku + raport
     python3 scripts/napraw_biblioteke.py --plik ~/Downloads/eksport.json
 
+    # jak wyżej, a dodatkowo gatunek i czas trwania we wpisach, które ich nie mają
+    python3 scripts/napraw_biblioteke.py --plik ~/Downloads/eksport.json --dokladaj
+
     # naprawa bazy serwera (data/*.json) z zapisem i kopią w static/data/
     python3 scripts/napraw_biblioteke.py --serwer --na-miejscu
 
@@ -51,6 +54,9 @@ POLA_SERIALA = (
     "year", "plot", "genre", "original_title", "series_status", "in_production",
 )
 POLA_FILMU = ("tmdb_id", "poster_url", "year", "release_date", "runtime", "plot", "genre", "original_title")
+
+#: Pola, które ``--dokladaj`` dopisuje także wpisom bez takiego klucza (liczą się z nich statystyki).
+POLA_DOKLADANE = ("genre", "runtime")
 
 RODZAJE = {"serial": "tv", "film": "movie"}
 
@@ -197,11 +203,11 @@ def _identyfikator_zgodny(klient: Any, sciezka: str, identyfikator: str, tytul: 
 
 
 def _ustaw(wpis: dict, pole: str, wartosc: object, zmiany: list[dict], *,
-           wymus: bool, tytul: str, rodzaj: str, uuid: str) -> None:
+           wymus: bool, tytul: str, rodzaj: str, uuid: str, dokladaj: bool = False) -> None:
     """Ustawia pole tylko wtedy, gdy wolno (puste albo identyfikator się zmienił)."""
     if wartosc in (None, "", [], {}):
         return
-    if pole not in wpis and pole != "tmdb_id":
+    if pole not in wpis and pole != "tmdb_id" and not (dokladaj and pole in POLA_DOKLADANE):
         return  # nie dokładamy pól, których w tym kształcie danych nie ma
     stare = wpis.get(pole)
     if not wymus and not _puste(stare):
@@ -212,7 +218,18 @@ def _ustaw(wpis: dict, pole: str, wartosc: object, zmiany: list[dict], *,
     zmiany.append({"uuid": uuid, "tytul": tytul, "rodzaj": rodzaj, "pole": pole, "stare": stare, "nowe": wartosc})
 
 
-def _metadane_z_tmdb(wpis: dict, szczegoly: dict, rodzaj: str, zmiany: list[dict], *, wymus: bool) -> None:
+def _czas_odcinka(szczegoly: dict) -> int | None:
+    """Typowy czas odcinka w minutach; TMDb często zostawia ``episode_run_time`` puste."""
+    czasy = szczegoly.get("episode_run_time")
+    if isinstance(czasy, list) and czasy and czasy[0]:
+        return int(czasy[0])
+    ostatni = szczegoly.get("last_episode_to_air")
+    czas = ostatni.get("runtime") if isinstance(ostatni, dict) else None
+    return int(czas) if czas else None
+
+
+def _metadane_z_tmdb(wpis: dict, szczegoly: dict, rodzaj: str, zmiany: list[dict], *, wymus: bool,
+                     dokladaj: bool = False) -> None:
     """Uzupełnia metadane TMDb. ``wymus`` = wpis wskazywał wcześniej inną produkcję."""
     uuid = str(wpis.get("uuid") or "")
     tytul = str(wpis.get("title") or "")
@@ -238,16 +255,18 @@ def _metadane_z_tmdb(wpis: dict, szczegoly: dict, rodzaj: str, zmiany: list[dict
                    wymus=wymus, tytul=tytul, rodzaj=rodzaj, uuid=uuid)
         _ustaw(wpis, "year", rok_z_daty(szczegoly.get("first_air_date")), zmiany,
                wymus=False, tytul=tytul, rodzaj=rodzaj, uuid=uuid)
+        _ustaw(wpis, "runtime", _czas_odcinka(szczegoly), zmiany,
+               wymus=wymus, tytul=tytul, rodzaj=rodzaj, uuid=uuid, dokladaj=dokladaj)
     else:
         _ustaw(wpis, "release_date", szczegoly.get("release_date"), zmiany,
                wymus=False, tytul=tytul, rodzaj=rodzaj, uuid=uuid)
         _ustaw(wpis, "runtime", szczegoly.get("runtime") or None, zmiany,
-               wymus=False, tytul=tytul, rodzaj=rodzaj, uuid=uuid)
+               wymus=False, tytul=tytul, rodzaj=rodzaj, uuid=uuid, dokladaj=dokladaj)
 
     _ustaw(wpis, "plot", szczegoly.get("overview"), zmiany,
            wymus=wymus, tytul=tytul, rodzaj=rodzaj, uuid=uuid)
     _ustaw(wpis, "genre", _gatunki_ze_szczegolow(szczegoly.get("genres")), zmiany,
-           wymus=wymus, tytul=tytul, rodzaj=rodzaj, uuid=uuid)
+           wymus=wymus, tytul=tytul, rodzaj=rodzaj, uuid=uuid, dokladaj=dokladaj)
 
 
 def _sezony_ze_szczegolow(sezony: list[dict]) -> dict[str, int]:
@@ -267,6 +286,22 @@ def _gatunki_ze_szczegolow(gatunki: object) -> str:
     return ", ".join(str(g.get("name")) for g in gatunki if isinstance(g, dict) and g.get("name"))
 
 
+def _miesci_historie(wpis: dict, szczegoly: dict) -> bool:
+    """Czy serial z TMDb ma co najmniej tyle sezonów i odcinków, ile użytkownik obejrzał.
+
+    Speciale (sezon 0) pomijamy — TMDb nie wlicza ich do ``number_of_episodes``. Porównujemy tylko
+    z wyraźnym zapasem (połowa historii), bo TMDb scala odcinki podwójne i liczy je inaczej niż TVTime.
+    """
+    odcinki = {(o.get("season"), o.get("episode")) for o in wpis.get("episodes_watched") or []
+               if isinstance(o, dict) and isinstance(o.get("season"), int) and o["season"] > 0}
+    if not odcinki:
+        return True
+    sezony, liczba = szczegoly.get("number_of_seasons"), szczegoly.get("number_of_episodes")
+    if isinstance(sezony, int) and 0 < sezony < max(s for s, _ in odcinki):
+        return False
+    return not (isinstance(liczba, int) and 0 < liczba < len(odcinki) / 2)
+
+
 # --- główna logika na wpisie ------------------------------------------------
 
 
@@ -281,7 +316,7 @@ def _szukaj(klient: Any, sciezka: str, tytul: str) -> dict | None:
     return wyniki
 
 
-def przetworz_wpis(wpis: dict, rodzaj: str, klient: Any, *, naprawiaj: bool) -> list[dict]:
+def przetworz_wpis(wpis: dict, rodzaj: str, klient: Any, *, naprawiaj: bool, dokladaj: bool = False) -> list[dict]:
     """Sprawdza jeden wpis; przy ``naprawiaj=True`` poprawia go w miejscu.
 
     Zwraca listę zmian (również planowanych, gdy ``naprawiaj=False``) — każda pozycja
@@ -298,7 +333,7 @@ def przetworz_wpis(wpis: dict, rodzaj: str, klient: Any, *, naprawiaj: bool) -> 
     if obecne and isinstance(szczegoly, dict) and _identyfikator_zgodny(klient, sciezka, obecne, tytul, rok,
                                                                         szczegoly):
         if naprawiaj:
-            _metadane_z_tmdb(wpis, szczegoly, rodzaj, zmiany, wymus=False)
+            _metadane_z_tmdb(wpis, szczegoly, rodzaj, zmiany, wymus=False, dokladaj=dokladaj)
         return zmiany
 
     # identyfikator brak, nie znaleziony albo wskazuje inną produkcję — szukamy po tytule i roku
@@ -329,36 +364,51 @@ def przetworz_wpis(wpis: dict, rodzaj: str, klient: Any, *, naprawiaj: bool) -> 
         return zmiany
 
     nowe_id = str(trafienie.get("id"))
+    nowe_szczegoly = klient.pobierz(f"/{sciezka}/{nowe_id}", {"language": "pl-PL"})
+    if rodzaj == "serial" and isinstance(nowe_szczegoly, dict) and not _miesci_historie(wpis, nowe_szczegoly):
+        zmiany.append({"uuid": uuid, "tytul": tytul, "rodzaj": rodzaj, "pole": "tmdb_id",
+                       "stare": obecne or None, "nowe": None,
+                       "opis": f"kandydat {nowe_id} ma mniej odcinków, niż obejrzano — do ręcznego wskazania"})
+        if naprawiaj:
+            wpis["tmdb_id"] = None
+        return zmiany
     if naprawiaj:
         wpis["tmdb_id"] = nowe_id
     if nowe_id != obecne:
         zmiany.append({"uuid": uuid, "tytul": tytul, "rodzaj": rodzaj, "pole": "tmdb_id",
                        "stare": obecne or None, "nowe": nowe_id})
 
-    nowe_szczegoly = klient.pobierz(f"/{sciezka}/{nowe_id}", {"language": "pl-PL"})
     if naprawiaj and isinstance(nowe_szczegoly, dict):
         # wymus=True: stary plakat/opis pochodziły z innej produkcji
-        _metadane_z_tmdb(wpis, nowe_szczegoly, rodzaj, zmiany, wymus=bool(obecne) and obecne != nowe_id)
+        _metadane_z_tmdb(wpis, nowe_szczegoly, rodzaj, zmiany, wymus=bool(obecne) and obecne != nowe_id,
+                         dokladaj=dokladaj)
     return zmiany
 
 
-def przetworz_sekcje(wpisy: list[dict], rodzaj: str, klient: Any, *, naprawiaj: bool) -> list[dict]:
+def przetworz_sekcje(wpisy: list[dict], rodzaj: str, klient: Any, *, naprawiaj: bool,
+                     dokladaj: bool = False) -> list[dict]:
     """Przetwarza listę wpisów (sekwencyjnie) i zwraca wszystkie zmiany."""
     zmiany: list[dict] = []
     for wpis in wpisy:
         if isinstance(wpis, dict):
-            zmiany.extend(przetworz_wpis(wpis, rodzaj, klient, naprawiaj=naprawiaj))
+            zmiany.extend(przetworz_wpis(wpis, rodzaj, klient, naprawiaj=naprawiaj, dokladaj=dokladaj))
     return zmiany
 
 
 def przetworz_sekcje_rownolegle(wpisy: list[dict], rodzaj: str, klient: Any, *, naprawiaj: bool,
-                                workers: int) -> list[dict]:
+                                workers: int, dokladaj: bool = False) -> list[dict]:
     """Jak ``przetworz_sekcje``, ale zapytania do TMDb idą równolegle."""
     if workers <= 1 or len(wpisy) < 2:
-        return przetworz_sekcje(wpisy, rodzaj, klient, naprawiaj=naprawiaj)
+        return przetworz_sekcje(wpisy, rodzaj, klient, naprawiaj=naprawiaj, dokladaj=dokladaj)
+
+    def _jeden(wpis: object) -> list[dict]:
+        if not isinstance(wpis, dict):
+            return []
+        return przetworz_wpis(wpis, rodzaj, klient, naprawiaj=naprawiaj, dokladaj=dokladaj)
+
     zmiany: list[dict] = []
     with ThreadPoolExecutor(max_workers=workers) as pula:
-        for czastka in pula.map(lambda w: przetworz_wpis(w, rodzaj, klient, naprawiaj=naprawiaj) if isinstance(w, dict) else [], wpisy):
+        for czastka in pula.map(_jeden, wpisy):
             zmiany.extend(czastka)
     return zmiany
 
@@ -432,7 +482,7 @@ def _statystyki(zmiany: list[dict], wpisy: dict[str, list[dict]]) -> dict:
 
 def uruchom(plik: pathlib.Path, klient: Any, *, naprawiaj: bool, plik_wyjscia: pathlib.Path | None,
             workers: int, z_filmami: bool, lustro: pathlib.Path | None,
-            rodzaj_pliku: str = "eksport") -> dict:
+            rodzaj_pliku: str = "eksport", dokladaj: bool = False) -> dict:
     """Przetwarza plik biblioteki: eksport ({movies, shows}) albo listę wpisów serwera.
 
     ``rodzaj_pliku``: "eksport" | "serial" | "film" — dla plików serwera mówi,
@@ -449,9 +499,11 @@ def uruchom(plik: pathlib.Path, klient: Any, *, naprawiaj: bool, plik_wyjscia: p
 
     zmiany: list[dict] = []
     if seriale:
-        zmiany += przetworz_sekcje_rownolegle(seriale, "serial", klient, naprawiaj=naprawiaj, workers=workers)
+        zmiany += przetworz_sekcje_rownolegle(seriale, "serial", klient, naprawiaj=naprawiaj, workers=workers,
+                                               dokladaj=dokladaj)
     if filmy:
-        zmiany += przetworz_sekcje_rownolegle(filmy, "film", klient, naprawiaj=naprawiaj, workers=workers)
+        zmiany += przetworz_sekcje_rownolegle(filmy, "film", klient, naprawiaj=naprawiaj, workers=workers,
+                                               dokladaj=dokladaj)
 
     raport = {
         "data": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -483,8 +535,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--na-miejscu", action="store_true", help="zapis do plików wejściowych (dla --serwer: także lustro w static/data/)")
     parser.add_argument("--tylko-sprawdz", action="store_true", help="audyt bez zapisu")
     parser.add_argument("--bez-filmow", action="store_true", help="pomiń filmy")
+    parser.add_argument("--dokladaj", action="store_true",
+                        help="dopisz gatunek i czas trwania także wpisom, które nie mają tych pól (tylko --plik)")
     parser.add_argument("--workers", type=int, default=6, help="równoległe zapytania do TMDb (domyślnie 6)")
     args = parser.parse_args(argv)
+    if args.dokladaj and args.serwer:
+        parser.error("--dokladaj działa tylko z --plik")
 
     klient = zbuduj_klienta()
     naprawiaj = not args.tylko_sprawdz
@@ -510,7 +566,8 @@ def main(argv: list[str] | None = None) -> int:
         if naprawiaj:
             wyjscie = args.wyjscie or wpis_plik.with_name(f"{wpis_plik.stem}-naprawione{wpis_plik.suffix}")
         raport = uruchom(wpis_plik, klient, naprawiaj=naprawiaj, plik_wyjscia=wyjscie,
-                         workers=args.workers, z_filmami=not args.bez_filmow, lustro=None)
+                         workers=args.workers, z_filmami=not args.bez_filmow, lustro=None,
+                         dokladaj=args.dokladaj)
         raporty.append(raport)
 
     zapisz_cache(klient)

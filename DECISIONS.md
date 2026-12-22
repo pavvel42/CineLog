@@ -87,3 +87,13 @@ Decyzje sprzed założenia rejestru opisują wiadomości commitów (`git log`).
   brak miejsca w localStorage) scalanie zostaje sumą — wtedy nic z przeglądarki nie przegrywa z Dyskiem.
 - **Źródło:** `e2e/drive-bezpieczenstwo.spec.js` („scalanie wie, kto co zmienił”), próba na prawdziwym Dysku
   (serce zdjęte przy nieudanej wysyłce, po scaleniu plik równy stanowi sprzed próby).
+
+## 2026-12-22 — Naprawa biblioteki dokłada gatunek i czas trwania tylko na życzenie
+- **Wybrano:** `scripts/napraw_biblioteke.py --plik … --dokladaj` dopisuje `genre` i `runtime` wpisom bez tych
+  pól; serial z TMDb krótszy niż obejrzana historia jest odrzucany, a wpis zostaje bez `tmdb_id`.
+  Czas oglądania seriali liczy się z odcinka (import TVTime podaje sekundy), potem z serialu, na końcu 45 min.
+- **Odrzucono:** dokładanie pól domyślnie (zmienia kształt bazy serwera) i dopisywanie opisów (pobiera je
+  arkusz szczegółów, a plik na Dysku urósłby bez korzyści dla statystyk).
+- **Dlaczego:** 759 z 765 filmów nie miało gatunku i czasu, więc wykres gatunków był pusty, a czas szacunkowy;
+  „The Border (2014)” z dwoma obejrzanymi sezonami dostawał jednoodcinkowy serial z 2013 roku.
+- **Źródło:** `tests/test_napraw_biblioteke.py`, `e2e/statystyki-czas.spec.js`, próba na kopii biblioteki.

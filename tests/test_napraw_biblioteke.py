@@ -228,6 +228,79 @@ def test_uzupelni_brakujacy_identyfikator(naprawa):
     assert wpis["poster_url"].endswith("/t.jpg")
 
 
+# --- historia oglądania jako kontrargument -----------------------------------
+
+
+def test_odrzuci_serial_krotszy_niz_obejrzana_historia(naprawa):
+    """„The Border (2014)” z 2 obejrzanymi sezonami to nie jednoodcinkowy serial z 2013 roku."""
+    klient = AtrapaTMDb(
+        szczegoly={("tv", "14958"): {"id": 14958, "name": "The Border", "first_air_date": "2008-01-07"},
+                   ("tv", "100282"): {"id": 100282, "name": "The Border", "first_air_date": "2013-12-03",
+                                      "number_of_seasons": 1, "number_of_episodes": 1,
+                                      "seasons": [{"season_number": 1, "episode_count": 1}]}},
+        wyniki={("tv", "The Border"): [{"id": 100282, "name": "The Border", "first_air_date": "2013-12-03"}]},
+    )
+    wpis = _serial(title="The Border (2014)", year=None, tmdb_id="14958", total_episodes=38,
+                   episodes_watched=[{"season": s, "episode": e} for s in (1, 2) for e in range(1, 7)])
+    zmiany = naprawa.przetworz_wpis(wpis, "serial", klient, naprawiaj=True)
+
+    assert wpis["tmdb_id"] is None, "nie wolno podstawić produkcji, która nie mieści obejrzanych odcinków"
+    assert wpis["total_episodes"] == 38
+    assert any("obejrzan" in z.get("opis", "") for z in zmiany)
+
+
+# --- dokładanie gatunku i czasu trwania do eksportu -------------------------
+
+
+def _titanic():
+    return {"id": 597, "title": "Titanic", "release_date": "1997-11-18", "poster_path": "/t.jpg",
+            "runtime": 194, "genres": [{"name": "Dramat"}, {"name": "Romans"}], "overview": "opis"}
+
+
+def test_eksport_dostaje_gatunek_i_czas_ktorych_wpis_nie_mial(naprawa):
+    klient = AtrapaTMDb(
+        szczegoly={("movie", "597"): _titanic()},
+        wyniki={("movie", "Titanic"): [{"id": 597, "title": "Titanic", "release_date": "1997-11-18"}]},
+    )
+    wpis = {"uuid": "m-1", "title": "Titanic", "release_date": "1997-11-18", "poster_url": "x"}
+    naprawa.przetworz_wpis(wpis, "film", klient, naprawiaj=True, dokladaj=True)
+
+    assert wpis["genre"] == "Dramat, Romans"
+    assert wpis["runtime"] == 194
+    assert "plot" not in wpis, "dokładamy tylko gatunek i czas trwania"
+
+
+def test_bez_dokladania_ksztalt_wpisu_zostaje(naprawa):
+    klient = AtrapaTMDb(szczegoly={("movie", "597"): _titanic()})
+    wpis = {"uuid": "m-1", "title": "Titanic", "release_date": "1997-11-18", "tmdb_id": "597"}
+    naprawa.przetworz_wpis(wpis, "film", klient, naprawiaj=True)
+
+    assert "genre" not in wpis and "runtime" not in wpis
+
+
+@pytest.mark.parametrize("pola, oczekiwane", [
+    ({"episode_run_time": [22]}, 22),
+    ({"episode_run_time": [], "last_episode_to_air": {"runtime": 51}}, 51),
+    ({"episode_run_time": [], "last_episode_to_air": None}, None),
+])
+def test_czas_odcinka_serialu(naprawa, pola, oczekiwane):
+    klient = AtrapaTMDb(szczegoly={("tv", "2316"): {**_szczegoly_biuro(), **pola}})
+    wpis = _serial(tmdb_id="2316")
+    naprawa.przetworz_wpis(wpis, "serial", klient, naprawiaj=True, dokladaj=True)
+
+    assert wpis.get("runtime") == oczekiwane
+    assert wpis["genre"] == "Komedia"
+
+
+def test_dokladanie_nie_nadpisuje_wartosci_uzytkownika(naprawa):
+    klient = AtrapaTMDb(szczegoly={("movie", "597"): _titanic()})
+    wpis = {"uuid": "m-1", "title": "Titanic", "release_date": "1997-11-18", "tmdb_id": "597",
+            "genre": "Katastroficzny", "runtime": "195 min"}
+    naprawa.przetworz_wpis(wpis, "film", klient, naprawiaj=True, dokladaj=True)
+
+    assert wpis["genre"] == "Katastroficzny" and wpis["runtime"] == "195 min"
+
+
 # --- sygnały dopisane przez użytkownika w tytule ---------------------------
 
 

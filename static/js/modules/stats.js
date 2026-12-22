@@ -32,7 +32,7 @@ export function updateStats() {
     const favs = moviesList.filter(m => m.is_favorite).length;
     const rated = moviesList.filter(m => m.rating !== null && m.rating >= 1);
     const avg = rated.length > 0 ? (rated.reduce((sum, m) => sum + m.rating, 0) / rated.length).toFixed(1) : "0.0";
-    const totalMins = moviesList.filter(m => m.status === "watched").reduce((sum, m) => sum + (parseInt(m.runtime) || 105), 0);
+    const totalMins = moviesWatchMinutes(moviesList);
 
     elHeading.innerText = "Podsumowanie Filmów";
     if (elLabel1) elLabel1.innerText = "Kolekcja";
@@ -50,11 +50,7 @@ export function updateStats() {
     const totalEps = showsList.reduce((sum, s) => sum + (s.episodes_watched ? s.episodes_watched.length : (s.watched_count || 0)), 0);
     const rated = showsList.filter(s => s.rating !== null && s.rating >= 1);
     const avg = rated.length > 0 ? (rated.reduce((sum, s) => sum + s.rating, 0) / rated.length).toFixed(1) : "0.0";
-    const totalMins = showsList.reduce((sum, s) => {
-      const epCount = s.episodes_watched ? s.episodes_watched.length : (s.watched_count || 0);
-      const epDuration = parseInt(s.runtime) || parseInt(s.episode_runtime) || 45;
-      return sum + (epCount * epDuration);
-    }, 0);
+    const totalMins = showsList.reduce((sum, s) => sum + showWatchMinutes(s), 0);
 
     elHeading.innerText = "Podsumowanie Seriali";
     if (elLabel1) elLabel1.innerText = "Wszystkie seriale";
@@ -88,8 +84,27 @@ function showEpisodeCount(s) {
   return s.episodes_watched ? s.episodes_watched.length : (s.watched_count || 0);
 }
 
-function showEpisodeDuration(s) {
-  return parseInt(s.runtime) || parseInt(s.episode_runtime) || 45;
+const DEFAULT_MOVIE_MINUTES = 105;
+const DEFAULT_EPISODE_MINUTES = 45;
+// Odcinki z importu TVTime mają czas w sekundach (1320 = 22 min); żaden odcinek nie trwa 600 minut.
+const EPISODE_SECONDS_THRESHOLD = 600;
+
+function moviesWatchMinutes(movies) {
+  return movies
+    .filter(m => m.status === "watched")
+    .reduce((sum, m) => sum + (parseInt(m.runtime) || DEFAULT_MOVIE_MINUTES), 0);
+}
+
+function episodeMinutes(ep, fallback) {
+  const value = parseInt(ep && ep.runtime);
+  if (!value) return fallback;
+  return value >= EPISODE_SECONDS_THRESHOLD ? Math.round(value / 60) : value;
+}
+
+function showWatchMinutes(s) {
+  const fallback = parseInt(s.runtime) || parseInt(s.episode_runtime) || DEFAULT_EPISODE_MINUTES;
+  if (!s.episodes_watched) return (s.watched_count || 0) * fallback;
+  return s.episodes_watched.reduce((sum, ep) => sum + episodeMinutes(ep, fallback), 0);
 }
 
 function collectMovieStats() {
@@ -98,7 +113,7 @@ function collectMovieStats() {
     watchedCount: state.movies.filter(m => m.status === "watched").length,
     favCount: state.movies.filter(m => m.is_favorite).length,
     watchlistCount: state.movies.filter(m => m.status === "watchlist").length,
-    totalMinutes: state.movies.filter(m => m.status === "watched").reduce((sum, m) => sum + (parseInt(m.runtime) || 105), 0),
+    totalMinutes: moviesWatchMinutes(state.movies),
     allRatings: [],
     genreCountMap: {},
     yearlyMap: {}
@@ -125,7 +140,7 @@ function collectShowStats() {
   state.shows.forEach(s => {
     const epCount = showEpisodeCount(s);
     stats.watchedCount += epCount;
-    stats.totalMinutes += epCount * showEpisodeDuration(s);
+    stats.totalMinutes += showWatchMinutes(s);
 
     if (s.rating && s.rating >= 1 && s.rating <= 5) stats.allRatings.push(s.rating);
     pushGenreCounts(s, stats.genreCountMap);
@@ -140,8 +155,8 @@ function collectShowStats() {
 }
 
 function collectAllStats() {
-  const movieMins = state.movies.filter(m => m.status === "watched").reduce((sum, m) => sum + (parseInt(m.runtime) || 105), 0);
-  const showMins = state.shows.reduce((sum, s) => sum + showEpisodeCount(s) * showEpisodeDuration(s), 0);
+  const movieMins = moviesWatchMinutes(state.movies);
+  const showMins = state.shows.reduce((sum, s) => sum + showWatchMinutes(s), 0);
 
   const stats = {
     totalCount: state.movies.length + state.shows.length,
