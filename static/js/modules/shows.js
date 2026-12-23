@@ -3,7 +3,7 @@
 // ==========================================================================
 
 import { state, getActiveEnvMode, tmdbIdOf, getGradientForTitle, saveLocalDatabase, syncWindowAliases, escapeHtml, safeUrl, renderListInChunks, apiFetch, isRealDetail, generateUUID, recalculateShowProgress, localTimestamp, wybierzTrafienieWTmdb, pozycjaDoUsuniecia, oznaczUsuniecie, trybBazyWPamieci, bibliotekaNaSerwerze, ileOdcinkow } from './state.js';
-import { showToastNotification, showM3ConfirmDialog } from './ui.js';
+import { showToastNotification, showM3ConfirmDialog, renderEmptyState } from './ui.js';
 import { updateStats } from './stats.js';
 import { getWatchProvidersForTitle, matchVodFilter, ensureVodDataForVisible, getUserLanguage, getCountryDisplayName } from './vod.js';
 import { renderCastRail } from './cast.js';
@@ -104,12 +104,7 @@ export async function renderShows() {
   grid.innerHTML = "";
 
   if (filtered.length === 0) {
-    grid.innerHTML = `
-      <div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--md-sys-color-on-surface-variant);">
-        <span class="material-symbols-rounded" style="font-size: 48px; margin-bottom: 12px;">search_off</span>
-        <p>Brak seriali spełniających wybrane kryteria i filtr VOD.</p>
-      </div>
-    `;
+    renderEmptyState(grid, "seriali", searchInput ? searchInput.value.trim() : "");
     return;
   }
 

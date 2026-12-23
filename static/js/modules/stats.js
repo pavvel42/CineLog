@@ -450,8 +450,14 @@ function initCharts(scope = currentAnalyticsScope) {
   renderGenresChart(ctxGenres, stats.genreCountMap, themeColors);
   renderYearlyChart(ctxYearly, stats.yearlyMap, themeColors);
 
-  renderYearlyGoalCard();
-  renderDirectorMasteryBadges();
+  // Cel roczny i odznaki reżyserów liczą się z filmów, więc przy samych serialach nic nie znaczą.
+  const zFilmami = scope !== "shows";
+  document.getElementById("m3-analytics-yearly-goal-box")?.toggleAttribute("hidden", !zFilmami);
+  document.getElementById("m3-analytics-directors-section")?.toggleAttribute("hidden", !zFilmami);
+  if (zFilmami) {
+    renderYearlyGoalCard();
+    renderDirectorMasteryBadges();
+  }
 }
 
 

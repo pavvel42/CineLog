@@ -79,6 +79,9 @@ jobs:
       - name: Build frontend bundle (esbuild)
         run: npm ci && npm run build
 
+      - name: Undefined names in frontend code (ESLint)
+        run: npm run check:js
+
       - name: Verify committed bundle is fresh
         run: git diff --exit-code -- static/dist
 

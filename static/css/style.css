@@ -1275,7 +1275,8 @@ body {
   width: 100%;
   max-width: 680px;
   border-radius: var(--md-corner-xl) var(--md-corner-xl) 0 0;
-  padding: 20px 24px;
+  --m3-sheet-pad-top: 20px;
+  padding: var(--m3-sheet-pad-top) 24px 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1289,7 +1290,8 @@ body {
 
 @media (max-width: 767px) {
   .m3-sheet-content {
-    padding: 12px 16px 32px 16px;
+    --m3-sheet-pad-top: 12px;
+    padding: var(--m3-sheet-pad-top) 16px 32px 16px;
     max-height: 93vh;
   }
   .m3-sheet-content::before {
@@ -1366,10 +1368,11 @@ body {
   border-radius: var(--md-corner-xl);
 }
 
-/* Tytuł arkusza zostaje widoczny przy przewijaniu */
+/* Tytuł arkusza zostaje widoczny przy przewijaniu. Punkt przyklejenia liczy się od wnętrza
+   paddingu, więc bez ujemnego top treść wystawała w pasku nad tytułem. */
 .m3-sheet-title-row {
   position: sticky;
-  top: 0;
+  top: calc(-1 * var(--m3-sheet-pad-top));
   z-index: 10;
   display: flex;
   align-items: center;
@@ -2046,6 +2049,115 @@ body {
   background: var(--md-sys-color-surface-container);
   border-radius: var(--md-corner-xl);
   padding: 18px 22px;
+}
+
+.m3-upcoming-header-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.m3-upcoming-header-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--md-corner-m);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.m3-upcoming-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.m3-upcoming-header-text h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
+}
+
+.m3-upcoming-header-text p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.m3-upcoming-header-actions,
+.m3-upcoming-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 767px) {
+  .m3-upcoming-header-card {
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  .m3-upcoming-header-icon,
+  .m3-upcoming-header-text p,
+  .m3-upcoming-header-actions .m3-chip-label {
+    display: none;
+  }
+}
+
+/* Pusty wynik wyszukiwania lub filtra */
+.m3-empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.m3-empty-state-icon {
+  font-size: 48px;
+}
+
+.m3-empty-state h3 {
+  margin: 0;
+  max-width: 100%;
+  font-size: 1.25rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  color: var(--md-sys-color-on-surface);
+}
+
+.m3-empty-state p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.m3-empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Karta sekcji w statystykach */
+.m3-analytics-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: var(--md-corner-xl);
+  background: var(--md-sys-color-surface-container);
+}
+
+.m3-analytics-section[hidden] {
+  display: none;
 }
 
 .m3-upcoming-section {

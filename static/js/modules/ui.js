@@ -519,5 +519,38 @@ export async function runSearchDiagnostics() {
   }
 }
 
+/**
+ * Pusty wynik na liście biblioteki: co nie pasuje i co można z tym zrobić.
+ * @param {HTMLElement} grid
+ * @param {string} rodzaj "filmów" albo "seriali"
+ * @param {string} zapytanie tekst z pola wyszukiwania
+ */
+export function renderEmptyState(grid, rodzaj, zapytanie) {
+  const filtrVod = state.activeVodFilter !== "all";
+  const tytul = zapytanie ? `Brak wyników dla „${escapeHtml(zapytanie)}”` : `Brak ${escapeHtml(rodzaj)} w tym widoku`;
+  const opis = filtrVod
+    ? "Lista jest dodatkowo zawężona filtrem nad biblioteką."
+    : zapytanie ? "Sprawdź pisownię albo dodaj ten tytuł do biblioteki." : "Wybierz inną zakładkę albo dodaj nową pozycję.";
 
+  grid.innerHTML = `
+    <div class="m3-empty-state">
+      <span class="material-symbols-rounded m3-empty-state-icon" aria-hidden="true">search_off</span>
+      <h3>${tytul}</h3>
+      <p>${opis}</p>
+      <div class="m3-empty-state-actions">
+        ${zapytanie ? `<button type="button" class="m3-btn-action-primary" data-action="dodaj-szukany"><span class="material-symbols-rounded" aria-hidden="true">add</span><span>Dodaj tytuł</span></button>` : ""}
+        ${zapytanie || filtrVod ? `<button type="button" class="m3-chip" data-action="wyczysc-filtry"><span class="material-symbols-rounded" aria-hidden="true">filter_alt_off</span><span>Wyczyść</span></button>` : ""}
+      </div>
+    </div>
+  `;
 
+  grid.querySelector("[data-action='dodaj-szukany']")?.addEventListener("click", () => window.openAddModalWithQuery(zapytanie));
+  grid.querySelector("[data-action='wyczysc-filtry']")?.addEventListener("click", () => {
+    const pole = document.getElementById("m3-search-input");
+    if (pole && pole.value) {
+      pole.value = "";
+      pole.dispatchEvent(new Event("input"));
+    }
+    if (filtrVod) document.querySelector('.m3-vod-chip[data-vod="all"]')?.click();
+  });
+}

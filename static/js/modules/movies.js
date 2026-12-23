@@ -3,7 +3,7 @@
 // ==========================================================================
 
 import { state, getGradientForTitle, saveLocalDatabase, syncWindowAliases, escapeHtml, safeUrl, renderListInChunks, apiFetch, isRealDetail, clientTmdbKey, szukajWTmdbPoStronieKlienta, localTimestamp, getActiveEnvMode, wybierzTrafienieWTmdb, pozycjaDoUsuniecia, oznaczUsuniecie, trybBazyWPamieci, bibliotekaNaSerwerze } from './state.js';
-import { showToastNotification, showM3ConfirmDialog } from './ui.js';
+import { showToastNotification, showM3ConfirmDialog, renderEmptyState } from './ui.js';
 import { updateStats } from './stats.js';
 import { getWatchProvidersForTitle, matchVodFilter, ensureVodDataForVisible, getUserLanguage, getCountryDisplayName } from './vod.js';
 import { renderCastRail } from './cast.js';
@@ -127,12 +127,7 @@ export async function renderMovies() {
   grid.innerHTML = "";
 
   if (filtered.length === 0) {
-    grid.innerHTML = `
-      <div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--md-sys-color-on-surface-variant);">
-        <span class="material-symbols-rounded" style="font-size: 48px; margin-bottom: 12px;">search_off</span>
-        <p>Brak filmów spełniających wybrane kryteria i filtr VOD.</p>
-      </div>
-    `;
+    renderEmptyState(grid, "filmów", searchInput ? searchInput.value.trim() : "");
     return;
   }
 
@@ -238,6 +233,7 @@ export async function renderMovies() {
  */
 async function resolveMovieDetailOnline(movie) {
     const localTmdbKey = localStorage.getItem("cinelog_tmdb_key") || "";
+    const localOmdbKey = localStorage.getItem("cinelog_omdb_key") || localStorage.getItem("cinelog_imdb_key") || "";
     const movieYear = movie.release_year || (movie.release_date ? movie.release_date.split("-")[0] : "");
     const tmdbParam = movie.tmdb_id ? `&tmdb_id=${movie.tmdb_id}` : "";
     const yearParam = movieYear ? `&year=${movieYear}` : "";
@@ -670,6 +666,7 @@ export async function openMovieDetail(movie) {
 
   } catch (err) {
     console.warn("Error rendering VOD detail:", err);
+    renderMoviePlotFallback(movie);
     vodRefs.vodLoading.style.display = "none";
     vodRefs.vodResults.style.display = "flex";
   }

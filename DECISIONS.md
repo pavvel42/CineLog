@@ -121,3 +121,12 @@ Decyzje sprzed założenia rejestru opisują wiadomości commitów (`git log`).
 - **Zastępuje:** wpis z 2026-12-22 w części o serialach krótszych niż historia — odrzucenie działa tylko bez `show_id`.
 - **Źródło:** `tests/test_dopasowanie_zrodel.py`, `tests/test_napraw_biblioteke.py`, `e2e/tmdb-dopasowanie.spec.js`,
   naprawa kopii biblioteki (969 pozycji).
+
+## 2026-12-23 — ESLint w bramce, tylko z regułami na błędy wykonania
+- **Wybrano:** `npm run check:js` (ESLint: `no-undef`, `no-const-assign`, `no-dupe-keys`, `no-unreachable`)
+  w `npm run verify` i w CI. Nowe zależności deweloperskie: `eslint`, `globals`.
+- **Odrzucono:** rozbudowę `scripts/check_frontend.py` o własne śledzenie zakresów zmiennych oraz zestaw
+  `eslint:recommended` (zgłasza styl, a nie awarie).
+- **Dlaczego:** `movies.js` używał `localOmdbKey`, którego nie zdefiniowano. Build i składnia przechodziły, a karta
+  filmu bez odpowiedzi TMDb zostawała na „Wczytywanie szczegółów filmu...”. Wcześniej tak samo padł brak importu w `ui.js`.
+- **Źródło:** `e2e/karty-i-puste-stany.spec.js`.

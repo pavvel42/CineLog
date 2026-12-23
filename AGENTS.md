@@ -13,7 +13,7 @@ Szczegóły funkcji i konfiguracji: `README.md`.
 
 ## Bramka jakości
 ```bash
-npm run verify   # pytest, mypy+pyflakes, check_data_sync, check_frontend, check_xss, sync_version, Playwright e2e
+npm run verify   # pytest, mypy+pyflakes, check_data_sync, check_frontend, eslint (no-undef), check_xss, sync_version, Playwright e2e
 ```
 - Testy e2e współdzielą serwer na `:5599` (`reuseExistingServer`). Po zmianie backendu zabij stary proces,
   inaczej e2e testują stary kod.

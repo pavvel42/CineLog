@@ -18,10 +18,11 @@
     "test:e2e": "playwright test",
     "check:types": "python3 -m mypy && python3 -m pyflakes $(git ls-files '*.py')",
     "check:frontend": "python3 scripts/check_frontend.py",
+    "check:js": "eslint static/js sw.js",
     "check:xss": "python3 scripts/check_xss.py",
     "check:data": "python3 scripts/check_data_sync.py",
     "check:version": "python3 scripts/sync_version.py check",
-    "verify": "npm run test:unit && npm run check:types && npm run check:data && npm run check:frontend && npm run check:xss && npm run check:version && npm run test:e2e"
+    "verify": "npm run test:unit && npm run check:types && npm run check:data && npm run check:frontend && npm run check:js && npm run check:xss && npm run check:version && npm run test:e2e"
   },
   "repository": {
     "type": "git",
@@ -38,6 +39,8 @@
   "devDependencies": {
     "@material/material-color-utilities": "^0.4.0",
     "@playwright/test": "^1.62.1",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
   }
 }
