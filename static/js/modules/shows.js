@@ -3,7 +3,7 @@
 // ==========================================================================
 
 import { state, getActiveEnvMode, tmdbIdOf, getGradientForTitle, saveLocalDatabase, syncWindowAliases, escapeHtml, safeUrl, renderListInChunks, apiFetch, isRealDetail, generateUUID, recalculateShowProgress, localTimestamp, wybierzTrafienieWTmdb, pozycjaDoUsuniecia, oznaczUsuniecie, trybBazyWPamieci, bibliotekaNaSerwerze, ileOdcinkow } from './state.js';
-import { showToastNotification, showM3ConfirmDialog, renderEmptyState } from './ui.js';
+import { showToastNotification, showM3ConfirmDialog, renderEmptyState, pokazLicznikBiblioteki, falistyPostep } from './ui.js';
 import { updateStats } from './stats.js';
 import { getWatchProvidersForTitle, matchVodFilter, ensureVodDataForVisible, getUserLanguage, getCountryDisplayName } from './vod.js';
 import { renderCastRail } from './cast.js';
@@ -98,8 +98,7 @@ export async function renderShows() {
 
   filtered = sortItems(filtered, state.sortMode, "series");
 
-  const countEl = document.getElementById("m3-visible-count");
-  if (countEl) countEl.innerText = filtered.length;
+  pokazLicznikBiblioteki(filtered.length, "shows");
 
   grid.innerHTML = "";
 
@@ -136,11 +135,17 @@ export async function renderShows() {
     let statusColor = "var(--md-sys-color-on-surface-variant)";
     if (s.status === "watched") {
       statusText = "Ukończony";
-      statusColor = "var(--md-sys-color-success)";
     } else if (s.status === "watching") {
       statusText = s.caught_up ? "Na bieżąco" : "W trakcie";
       statusColor = s.caught_up ? "var(--md-sys-color-info)" : "var(--md-sys-color-primary)";
     }
+
+    const statusHtml = s.status === "watched"
+      ? `<span class="m3-done-badge"><span class="material-symbols-rounded" aria-hidden="true">check</span>${statusText}</span>`
+      : `<span style="font-weight: 700; color: ${statusColor}; display: inline-flex; align-items: center; gap: 4px;">
+            <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: ${statusColor};"></span>
+            ${statusText}
+          </span>`;
 
     card.innerHTML = `
       <div class="m3-card-cover">
@@ -153,10 +158,7 @@ export async function renderShows() {
         <div class="m3-card-title">${escapeHtml(s.title)}</div>
         <div class="m3-card-meta">
           <span>${escapeHtml(s.release_date ? s.release_date.split("-")[0] : (s.release_year || ''))}</span>
-          <span style="font-weight: 700; color: ${statusColor}; display: inline-flex; align-items: center; gap: 4px;">
-            <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: ${statusColor};"></span>
-            ${statusText}
-          </span>
+          ${statusHtml}
           <span>•</span>
           <span>${epCount} odc.</span>
         </div>
@@ -948,9 +950,11 @@ function renderSeasonTabs() {
     const info = getSeasonDisplayInfo(s);
 
     const tabBtn = document.createElement("button");
-    tabBtn.className = `m3-season-tab ${s === selectedSeason ? 'active' : ''}`;
+    const ukonczony = info.watchedInSeason > 0 && info.watchedInSeason >= info.totalEps;
+    tabBtn.className = `m3-season-tab ${s === selectedSeason ? 'active' : ''} ${ukonczony ? 'complete' : ''}`;
     tabBtn.id = `tab-season-${s}`;
     tabBtn.innerHTML = `
+      ${ukonczony ? '<span class="material-symbols-rounded" aria-hidden="true">check</span>' : ''}
       <span>Sezon ${s}</span>
       <span class="m3-season-tab-badge">(${info.watchedInSeason}/${info.totalEps})</span>
     `;
@@ -998,6 +1002,14 @@ function renderSeasonEpisodes(shouldScroll = true) {
   const watchedInThisSeason = info.watchedSet;
   const hasEp0 = info.hasEp0;
   const epCountToRender = info.epCountToRender;
+
+  const postepSezonu = document.getElementById("m3-season-progress");
+  if (postepSezonu) {
+    const caly = info.watchedInSeason > 0 && info.watchedInSeason >= info.totalEps;
+    const opis = caly ? `Sezon ${selectedSeason} ukończony` : `Sezon ${selectedSeason}: obejrzane ${info.watchedInSeason} z ${info.totalEps}`;
+    postepSezonu.innerHTML = `<span>${opis}</span>${falistyPostep((info.watchedInSeason / info.totalEps) * 100, opis)}`;
+  }
+
   const startEp = hasEp0 ? 0 : 1;
 
   let targetElementId = null;

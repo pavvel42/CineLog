@@ -3,7 +3,7 @@
 // ==========================================================================
 
 import { state, getGradientForTitle, saveLocalDatabase, syncWindowAliases, escapeHtml, safeUrl, renderListInChunks, apiFetch, isRealDetail, clientTmdbKey, szukajWTmdbPoStronieKlienta, localTimestamp, getActiveEnvMode, wybierzTrafienieWTmdb, pozycjaDoUsuniecia, oznaczUsuniecie, trybBazyWPamieci, bibliotekaNaSerwerze } from './state.js';
-import { showToastNotification, showM3ConfirmDialog, renderEmptyState } from './ui.js';
+import { showToastNotification, showM3ConfirmDialog, renderEmptyState, pokazLicznikBiblioteki } from './ui.js';
 import { updateStats } from './stats.js';
 import { getWatchProvidersForTitle, matchVodFilter, ensureVodDataForVisible, getUserLanguage, getCountryDisplayName } from './vod.js';
 import { renderCastRail } from './cast.js';
@@ -121,8 +121,7 @@ export async function renderMovies() {
 
   filtered = sortItems(filtered, state.sortMode, "movie");
 
-  const countEl = document.getElementById("m3-visible-count");
-  if (countEl) countEl.innerText = filtered.length;
+  pokazLicznikBiblioteki(filtered.length, "movies");
 
   grid.innerHTML = "";
 

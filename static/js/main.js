@@ -198,6 +198,8 @@ function switchTab(tabId) {
   // W „Dla Ciebie” główną akcją jest pytanie do asystenta; FAB zasłaniałby przycisk wysyłania.
   if (fab) fab.hidden = tabId === "recommendations" || tabId === "for_you";
 
+  document.getElementById("m3-library-headline")?.toggleAttribute("hidden", ["recommendations", "for_you", "upcoming"].includes(tabId));
+
   if (moviesGrid) moviesGrid.style.display = "none";
   if (showsGrid) showsGrid.style.display = "none";
   if (recHub) recHub.style.display = "none";

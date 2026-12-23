@@ -3,7 +3,7 @@
 // ==========================================================================
 
 import { state, formatWatchTimeMinutes, getGradientForTitle, saveLocalDatabase, generateUUID, normalizeTitleForLibrary, escapeHtml, safeUrl, odmien, ileFilmow } from './state.js';
-import { showToastNotification } from './ui.js';
+import { showToastNotification, falistyPostep } from './ui.js';
 import { openMovieDetail, renderMovies } from './movies.js';
 import { TOP_DIRECTORS_CATALOG } from './directors_data.js';
 
@@ -31,7 +31,7 @@ export function updateStats() {
     const watched = moviesList.filter(m => m.status === "watched").length;
     const favs = moviesList.filter(m => m.is_favorite).length;
     const rated = moviesList.filter(m => m.rating !== null && m.rating >= 1);
-    const avg = rated.length > 0 ? (rated.reduce((sum, m) => sum + m.rating, 0) / rated.length).toFixed(1) : "0.0";
+    const avg = rated.length > 0 ? (rated.reduce((sum, m) => sum + m.rating, 0) / rated.length).toFixed(1).replace(".", ",") : "0,0";
     const totalMins = moviesWatchMinutes(moviesList);
 
     elHeading.innerText = "Podsumowanie Filmów";
@@ -49,7 +49,7 @@ export function updateStats() {
     const watching = showsList.filter(s => s.status === "watching").length;
     const totalEps = showsList.reduce((sum, s) => sum + (s.episodes_watched ? s.episodes_watched.length : (s.watched_count || 0)), 0);
     const rated = showsList.filter(s => s.rating !== null && s.rating >= 1);
-    const avg = rated.length > 0 ? (rated.reduce((sum, s) => sum + s.rating, 0) / rated.length).toFixed(1) : "0.0";
+    const avg = rated.length > 0 ? (rated.reduce((sum, s) => sum + s.rating, 0) / rated.length).toFixed(1).replace(".", ",") : "0,0";
     const totalMins = showsList.reduce((sum, s) => sum + showWatchMinutes(s), 0);
 
     elHeading.innerText = "Podsumowanie Seriali";
@@ -249,7 +249,7 @@ function renderAnalyticsSummaryCards(stats) {
   const elFav = document.getElementById("m3-analytics-fav-count");
   const elWatchlist = document.getElementById("m3-analytics-watchlist-count");
 
-  const avgRating = stats.allRatings.length > 0 ? (stats.allRatings.reduce((acc, r) => acc + r, 0) / stats.allRatings.length).toFixed(1) + "★" : "0.0★";
+  const avgRating = stats.allRatings.length > 0 ? (stats.allRatings.reduce((acc, r) => acc + r, 0) / stats.allRatings.length).toFixed(1).replace(".", ",") + "★" : "0,0★";
 
   if (elTotal) elTotal.innerText = stats.totalCount;
   if (elWatched) elWatched.innerText = stats.watchedCount;
@@ -296,7 +296,7 @@ function renderRatingsChart(ctxRatings, allRatings, { textColor, textMutedColor,
           y: {
             beginAtZero: true,
             grid: { color: gridColor },
-            ticks: { color: textMutedColor, font: { size: 11 } }
+            ticks: { color: textMutedColor, font: { size: 11 }, precision: 0 }
           },
           x: {
             grid: { display: false },
@@ -418,7 +418,7 @@ function renderYearlyChart(ctxYearly, yearlyMap, { textColor, textMutedColor, gr
           y: {
             beginAtZero: true,
             grid: { color: gridColor },
-            ticks: { color: textMutedColor, font: { size: 11 } }
+            ticks: { color: textMutedColor, font: { size: 11 }, precision: 0 }
           },
           x: {
             grid: { display: false },
@@ -479,32 +479,22 @@ function renderYearlyGoalCard() {
   const zostalo = Math.max(savedGoal - watchedThisYear, 0);
 
   container.innerHTML = `
-    <div style="background: var(--md-sys-color-surface-container); border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-corner-xl); padding: 14px; display: flex; flex-direction: column; gap: 10px;">
-      <div style="display: flex; align-items: center; justify-content: space-between;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span class="material-symbols-rounded" style="color: var(--md-sys-color-warning); font-size: 22px;">military_tech</span>
-          <div>
-            <div style="font-weight: 700; font-size: 0.88rem;">Wyzwanie Filmowe ${currentYear}</div>
-            <div style="font-size: 0.74rem; color: var(--md-sys-color-on-surface-variant);">Twój osobisty cel liczby seansów w tym roku</div>
-          </div>
-        </div>
+    <div class="m3-analytics-section" style="margin-top: 0;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <h3 style="margin: 0; font-size: 1rem; font-weight: 700;">Wyzwanie Filmowe ${currentYear}</h3>
         <button type="button" class="m3-chip" id="m3-btn-change-yearly-goal">
-          <span class="material-symbols-rounded" style="font-size: 14px;">edit</span> Cel: ${savedGoal}
+          <span class="material-symbols-rounded" aria-hidden="true">edit</span> Cel: ${savedGoal}
         </button>
       </div>
-
-      <div style="display: flex; align-items: baseline; justify-content: space-between;">
-        <div style="font-size: 1.3rem; font-weight: 700; color: var(--md-sys-color-primary);">
-          ${watchedThisYear} <span style="font-size: 0.85rem; font-weight: 600; color: var(--md-sys-color-on-surface-variant);">/ ${savedGoal} filmów (${pct}%)</span>
+      <div style="display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px;">
+        <div style="font-size: 2.25rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; color: var(--md-sys-color-${pct >= 100 ? 'tertiary' : 'primary'});">
+          ${watchedThisYear} <span style="font-size: 1rem; font-weight: 600; letter-spacing: 0; color: var(--md-sys-color-on-surface-variant);">z ${ileFilmow(savedGoal)}</span>
         </div>
-        <div style="font-size: 0.75rem; font-weight: 600; color: ${pct >= 100 ? 'var(--md-sys-color-success)' : 'var(--md-sys-color-primary)'};">
-          ${pct >= 100 ? '🎉 Cel osiągnięty!' : `${odmien(zostalo, "Pozostał", "Pozostały", "Pozostało")} ${ileFilmow(zostalo)}`}
+        <div style="font-size: 0.875rem; font-weight: 600; color: var(--md-sys-color-on-surface-variant);">
+          ${pct >= 100 ? 'Cel osiągnięty!' : `${odmien(zostalo, "Pozostał", "Pozostały", "Pozostało")} ${ileFilmow(zostalo)}`}
         </div>
       </div>
-
-      <div style="width: 100%; height: 8px; background: var(--md-sys-color-surface-container-highest); border-radius: var(--md-corner-full); overflow: hidden;">
-        <div style="width: ${pct}%; height: 100%; background: var(--md-sys-color-primary); border-radius: var(--md-corner-full); transition: width 0.3s ease;"></div>
-      </div>
+      ${falistyPostep(pct, `Wyzwanie Filmowe ${currentYear}`)}
     </div>
   `;
 
@@ -603,23 +593,28 @@ function renderDirectorMasteryBadges() {
     let badgeIcon = "military_tech";
     let badgeColor = "var(--md-sys-color-outline-variant)";
     let badgeRank = "Początkujący";
+    let badgeShape = "circle";
 
     if (pct === 100) {
       badgeIcon = "diamond";
       badgeColor = "#06b6d4";
       badgeRank = "💎 Komplet (100%)";
+      badgeShape = "sunny";
     } else if (pct >= 75) {
       badgeIcon = "workspace_premium";
       badgeColor = "#eab308";
       badgeRank = "🥇 Złota Odznaka";
+      badgeShape = "cookie-9";
     } else if (pct >= 50) {
       badgeIcon = "military_tech";
       badgeColor = "#94a3b8";
       badgeRank = "🥈 Srebrna Odznaka";
+      badgeShape = "cookie-6";
     } else if (pct >= 25) {
       badgeIcon = "military_tech";
       badgeColor = "#b45309";
       badgeRank = "🥉 Brązowa Odznaka";
+      badgeShape = "clover-4";
     }
 
     return {
@@ -629,7 +624,8 @@ function renderDirectorMasteryBadges() {
       pct,
       badgeIcon,
       badgeColor,
-      badgeRank
+      badgeRank,
+      badgeShape
     };
   });
 
@@ -646,7 +642,9 @@ function renderDirectorMasteryBadges() {
 
     card.innerHTML = `
       <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-        <img src="${escapeHtml(safeUrl(dir.avatar))}" alt="${escapeHtml(dir.name)}" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid ${dir.badgeColor}; flex-shrink: 0; background: var(--md-sys-color-surface-container-highest);" data-fallback-src="static/icons/favicon.png">
+        <div class="m3-director-medal" style="clip-path: var(--md-shape-${dir.badgeShape}); background-color: ${dir.badgeColor};">
+          <img src="${escapeHtml(safeUrl(dir.avatar))}" alt="${escapeHtml(dir.name)}" data-fallback-src="static/icons/favicon.png">
+        </div>
         <div style="min-width: 0;">
           <div style="font-weight: 700; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(dir.name)}</div>
           <div style="font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600;">${dir.badgeRank}</div>

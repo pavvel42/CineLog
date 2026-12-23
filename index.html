@@ -15,11 +15,11 @@
   <!-- Google Fonts & Material Symbols (Preloaded in Head) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
 
   <!-- M3 Expressive Stylesheet with cache buster -->
-  <link rel="stylesheet" href="static/css/style.css?v=10.51">
+  <link rel="stylesheet" href="static/css/style.css?v=10.52">
 
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 
@@ -27,7 +27,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
-  <script src="static/js/theme_bootstrap.js?v=10.51"></script>
+  <script src="static/js/theme_bootstrap.js?v=10.52"></script>
 </head>
 <body>
   <div class="m3-layout">
@@ -130,7 +130,7 @@
         </div>
         <div class="m3-stat-row">
           <span>Średnia ocena</span>
-          <span class="num" id="m3-stat-avg">0.0★</span>
+          <span class="num" id="m3-stat-avg">0,0★</span>
         </div>
       </div>
 
@@ -210,7 +210,7 @@
           <button type="button" class="m3-icon-btn" id="m3-search-clear" style="display: none;" title="Wyczyść" aria-label="Wyczyść"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
         </div>
 
-        <!-- Unified Single-Row Toolbar: VOD Filter Rail (Left) | Count (Middle) | Sort (Right) -->
+        <!-- Unified Single-Row Toolbar: VOD Filter Rail (Left) | Sort (Right) -->
         <div class="m3-unified-toolbar-row">
           <!-- 1. VOD Providers Filter Bar (Scrollable Rail) -->
           <div class="m3-vod-filter-bar" id="m3-vod-filter-bar">
@@ -223,18 +223,7 @@
             </button>
           </div>
 
-          <div class="m3-toolbar-divider"></div>
-
-          <!-- 2. Visible Count Pill -->
-          <div id="m3-visible-count-pill" class="m3-visible-count-pill" title="Liczba widocznych pozycji w bibliotece">
-            <span class="material-symbols-rounded m3-count-icon">filter_list</span>
-            <span class="m3-count-label">Widoczne:</span>
-            <span id="m3-visible-count" class="m3-count-val">0</span>
-          </div>
-
-          <div class="m3-toolbar-divider"></div>
-
-          <!-- 3. Sort Group -->
+          <!-- 2. Sort Group -->
           <div class="m3-sort-control-group">
             <span class="material-symbols-rounded m3-sort-icon">sort</span>
             <select id="m3-sort-select" class="m3-sort-select" title="Zmień kryterium sortowania">
@@ -267,6 +256,15 @@
           </div>
         </div>
       </header>
+
+      <!-- Nagłówek biblioteki: liczba widocznych pozycji -->
+      <div class="m3-library-headline" id="m3-library-headline" aria-live="polite">
+        <span id="m3-visible-count" class="m3-library-count">0</span>
+        <span class="m3-library-label">
+          <span id="m3-library-noun" class="m3-library-noun">filmów</span>
+          <span id="m3-library-context" class="m3-library-context">w bibliotece</span>
+        </span>
+      </div>
 
       <!-- Movies Grid -->
       <section class="m3-grid" id="m3-movies-grid">
@@ -534,7 +532,7 @@
           </div>
           <div>
             <h2 style="font-size: 1.25rem; font-weight: 700; margin: 0;">Statystyki Twojej Biblioteki</h2>
-            <p style="font-size: 0.78rem; color: var(--md-sys-color-on-surface-variant); margin: 0;">Analiza ocen, aktywności rocznej i nawyków filmowych</p>
+            <p style="font-size: 0.78rem; color: var(--md-sys-color-on-surface-variant); margin: 0;">Analiza ocen, aktywności rocznej i nawyków oglądania</p>
           </div>
         </div>
         <button type="button" class="m3-icon-btn" id="m3-sheet-analytics-close" title="Zamknij" aria-label="Zamknij"><span class="material-symbols-rounded" aria-hidden="true">close</span></button>
@@ -556,30 +554,30 @@
       </div>
 
       <!-- Metric Summary Cards -->
-      <div id="m3-analytics-summary-cards" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(max(110px, 30%), 1fr)); gap: 10px; margin-top: 14px;">
-        <div style="background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-l); padding: 12px 14px; ">
-          <div id="m3-analytics-total-label" style="font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600;">W kolekcji</div>
-          <div id="m3-analytics-total-count" style="font-size: 1.35rem; font-weight: 700; color: var(--md-sys-color-primary); margin-top: 2px;">0</div>
+      <div id="m3-analytics-summary-cards" class="m3-stat-grid">
+        <div class="m3-stat-hero">
+          <div class="m3-stat-hero-label">Czas seansów</div>
+          <div class="m3-stat-hero-value" id="m3-analytics-time-count">0h</div>
         </div>
-        <div style="background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-l); padding: 12px 14px; ">
-          <div id="m3-analytics-watched-label" style="font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600;">Obejrzane</div>
-          <div id="m3-analytics-watched-count" style="font-size: 1.35rem; font-weight: 700; color: var(--md-sys-color-success); margin-top: 2px;">0</div>
+        <div class="m3-stat-tile">
+          <div class="m3-stat-label" id="m3-analytics-total-label">W kolekcji</div>
+          <div class="m3-stat-value" id="m3-analytics-total-count" style="color: var(--md-sys-color-primary);">0</div>
         </div>
-        <div style="background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-l); padding: 12px 14px; ">
-          <div style="font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600;">Czas seansów</div>
-          <div id="m3-analytics-time-count" style="white-space: nowrap; font-size: clamp(1.05rem, 4.6vw, 1.35rem); font-weight: 700; color: var(--md-sys-color-info); margin-top: 2px;">0h</div>
+        <div class="m3-stat-tile">
+          <div class="m3-stat-label" id="m3-analytics-watched-label">Obejrzane</div>
+          <div class="m3-stat-value" id="m3-analytics-watched-count" style="color: var(--md-sys-color-success);">0</div>
         </div>
-        <div style="background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-l); padding: 12px 14px; ">
-          <div style="font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600;">Średnia ocena</div>
-          <div id="m3-analytics-avg-rating" style="font-size: 1.35rem; font-weight: 700; color: var(--md-sys-color-warning); margin-top: 2px;">0.0★</div>
+        <div class="m3-stat-tile">
+          <div class="m3-stat-label">Średnia ocena</div>
+          <div class="m3-stat-value" id="m3-analytics-avg-rating" style="color: var(--md-sys-color-warning);">0,0★</div>
         </div>
-        <div style="background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-l); padding: 12px 14px; ">
-          <div style="font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600;">Ulubione</div>
-          <div id="m3-analytics-fav-count" style="font-size: 1.35rem; font-weight: 700; color: var(--md-sys-color-favorite); margin-top: 2px;">0</div>
+        <div class="m3-stat-tile wide">
+          <div class="m3-stat-label">Ulubione</div>
+          <div class="m3-stat-value" id="m3-analytics-fav-count" style="color: var(--md-sys-color-favorite);">0</div>
         </div>
-        <div style="background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-l); padding: 12px 14px; ">
-          <div style="font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600;">Do obejrzenia</div>
-          <div id="m3-analytics-watchlist-count" style="font-size: 1.35rem; font-weight: 700; color: var(--md-sys-color-secondary); margin-top: 2px;">0</div>
+        <div class="m3-stat-tile wide">
+          <div class="m3-stat-label">Do obejrzenia</div>
+          <div class="m3-stat-value" id="m3-analytics-watchlist-count" style="color: var(--md-sys-color-secondary);">0</div>
         </div>
       </div>
 
@@ -1090,6 +1088,9 @@
 
       <!-- Horizontal Season Tabs -->
       <div class="m3-season-tabs" id="m3-season-tabs" style="flex-shrink: 0; padding: 4px 0;"></div>
+
+      <!-- Postęp wybranego sezonu -->
+      <div class="m3-season-progress" id="m3-season-progress"></div>
 
       <!-- Episode List for Selected Season -->
       <div id="m3-episodes-list" style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 24px;"></div>
@@ -1829,10 +1830,10 @@
   </div>
 
   <script src="static/js/config.js?v=1.0"></script>
-  <script src="static/dist/drive_sync.min.js?v=10.51"></script>
-  <script src="static/dist/app.min.js?v=10.51" defer></script>
+  <script src="static/dist/drive_sync.min.js?v=10.52"></script>
+  <script src="static/dist/app.min.js?v=10.52" defer></script>
 
   <!-- Service Worker Registration for PWA -->
-  <script src="static/js/sw_register.js?v=10.51"></script>
+  <script src="static/js/sw_register.js?v=10.52"></script>
 </body>
 </html>

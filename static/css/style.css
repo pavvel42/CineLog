@@ -126,6 +126,13 @@ html, body {
   --md-corner-xxl: 48px;
   --md-corner-full: 9999px;
 
+  /* Kształty ozdobne M3 Expressive; wszystkie mają 72 wierzchołki, więc przechodzą płynnie jeden w drugi */
+  --md-shape-circle: polygon(50.0% 0.0%, 54.4% 0.2%, 58.7% 0.8%, 62.9% 1.7%, 67.1% 3.0%, 71.1% 4.7%, 75.0% 6.7%, 78.7% 9.0%, 82.1% 11.7%, 85.4% 14.6%, 88.3% 17.9%, 91.0% 21.3%, 93.3% 25.0%, 95.3% 28.9%, 97.0% 32.9%, 98.3% 37.1%, 99.2% 41.3%, 99.8% 45.6%, 100.0% 50.0%, 99.8% 54.4%, 99.2% 58.7%, 98.3% 62.9%, 97.0% 67.1%, 95.3% 71.1%, 93.3% 75.0%, 91.0% 78.7%, 88.3% 82.1%, 85.4% 85.4%, 82.1% 88.3%, 78.7% 91.0%, 75.0% 93.3%, 71.1% 95.3%, 67.1% 97.0%, 62.9% 98.3%, 58.7% 99.2%, 54.4% 99.8%, 50.0% 100.0%, 45.6% 99.8%, 41.3% 99.2%, 37.1% 98.3%, 32.9% 97.0%, 28.9% 95.3%, 25.0% 93.3%, 21.3% 91.0%, 17.9% 88.3%, 14.6% 85.4%, 11.7% 82.1%, 9.0% 78.7%, 6.7% 75.0%, 4.7% 71.1%, 3.0% 67.1%, 1.7% 62.9%, 0.8% 58.7%, 0.2% 54.4%, 0.0% 50.0%, 0.2% 45.6%, 0.8% 41.3%, 1.7% 37.1%, 3.0% 32.9%, 4.7% 28.9%, 6.7% 25.0%, 9.0% 21.3%, 11.7% 17.9%, 14.6% 14.6%, 17.9% 11.7%, 21.3% 9.0%, 25.0% 6.7%, 28.9% 4.7%, 32.9% 3.0%, 37.1% 1.7%, 41.3% 0.8%, 45.6% 0.2%);
+  --md-shape-clover-4: polygon(50.0% 0.0%, 54.3% 0.5%, 58.5% 1.8%, 62.4% 3.9%, 65.8% 6.5%, 68.9% 9.5%, 71.6% 12.5%, 74.1% 15.6%, 76.5% 18.4%, 79.0% 21.0%, 81.6% 23.5%, 84.4% 25.9%, 87.5% 28.4%, 90.5% 31.1%, 93.5% 34.2%, 96.1% 37.6%, 98.2% 41.5%, 99.5% 45.7%, 100.0% 50.0%, 99.5% 54.3%, 98.2% 58.5%, 96.1% 62.4%, 93.5% 65.8%, 90.5% 68.9%, 87.5% 71.6%, 84.4% 74.1%, 81.6% 76.5%, 79.0% 79.0%, 76.5% 81.6%, 74.1% 84.4%, 71.6% 87.5%, 68.9% 90.5%, 65.8% 93.5%, 62.4% 96.1%, 58.5% 98.2%, 54.3% 99.5%, 50.0% 100.0%, 45.7% 99.5%, 41.5% 98.2%, 37.6% 96.1%, 34.2% 93.5%, 31.1% 90.5%, 28.4% 87.5%, 25.9% 84.4%, 23.5% 81.6%, 21.0% 79.0%, 18.4% 76.5%, 15.6% 74.1%, 12.5% 71.6%, 9.5% 68.9%, 6.5% 65.8%, 3.9% 62.4%, 1.8% 58.5%, 0.5% 54.3%, 0.0% 50.0%, 0.5% 45.7%, 1.8% 41.5%, 3.9% 37.6%, 6.5% 34.2%, 9.5% 31.1%, 12.5% 28.4%, 15.6% 25.9%, 18.4% 23.5%, 21.0% 21.0%, 23.5% 18.4%, 25.9% 15.6%, 28.4% 12.5%, 31.1% 9.5%, 34.2% 6.5%, 37.6% 3.9%, 41.5% 1.8%, 45.7% 0.5%);
+  --md-shape-cookie-6: polygon(50.0% 0.0%, 54.3% 0.6%, 58.4% 2.2%, 62.2% 4.6%, 65.6% 7.2%, 68.8% 9.8%, 72.0% 11.9%, 75.5% 13.6%, 79.2% 15.1%, 83.2% 16.8%, 87.2% 18.8%, 90.6% 21.6%, 93.3% 25.0%, 95.0% 29.0%, 95.6% 33.4%, 95.4% 37.8%, 94.8% 42.1%, 94.2% 46.1%, 94.0% 50.0%, 94.2% 53.9%, 94.8% 57.9%, 95.4% 62.2%, 95.6% 66.6%, 95.0% 71.0%, 93.3% 75.0%, 90.6% 78.4%, 87.2% 81.2%, 83.2% 83.2%, 79.2% 84.9%, 75.5% 86.4%, 72.0% 88.1%, 68.8% 90.2%, 65.6% 92.8%, 62.2% 95.4%, 58.4% 97.8%, 54.3% 99.4%, 50.0% 100.0%, 45.7% 99.4%, 41.6% 97.8%, 37.8% 95.4%, 34.4% 92.8%, 31.2% 90.2%, 28.0% 88.1%, 24.5% 86.4%, 20.8% 84.9%, 16.8% 83.2%, 12.8% 81.2%, 9.4% 78.4%, 6.7% 75.0%, 5.0% 71.0%, 4.4% 66.6%, 4.6% 62.2%, 5.2% 57.9%, 5.8% 53.9%, 6.0% 50.0%, 5.8% 46.1%, 5.2% 42.1%, 4.6% 37.8%, 4.4% 33.4%, 5.0% 29.0%, 6.7% 25.0%, 9.4% 21.6%, 12.8% 18.8%, 16.8% 16.8%, 20.8% 15.1%, 24.5% 13.6%, 28.0% 11.9%, 31.2% 9.8%, 34.4% 7.2%, 37.8% 4.6%, 41.6% 2.2%, 45.7% 0.6%);
+  --md-shape-cookie-9: polygon(50.0% 0.0%, 54.3% 0.9%, 58.2% 3.2%, 61.8% 5.8%, 65.4% 7.7%, 69.3% 8.6%, 73.8% 8.9%, 78.3% 9.6%, 82.1% 11.7%, 84.8% 15.2%, 86.4% 19.5%, 87.5% 23.8%, 89.0% 27.5%, 91.4% 30.7%, 94.6% 33.8%, 97.6% 37.2%, 99.2% 41.3%, 99.1% 45.7%, 97.5% 50.0%, 95.6% 54.0%, 94.3% 57.8%, 94.2% 61.8%, 94.6% 66.2%, 94.7% 70.8%, 93.3% 75.0%, 90.4% 78.3%, 86.4% 80.5%, 82.3% 82.3%, 78.9% 84.5%, 76.2% 87.5%, 73.8% 91.1%, 70.8% 94.7%, 67.1% 97.0%, 62.8% 97.6%, 58.2% 96.8%, 54.0% 95.6%, 50.0% 95.0%, 46.0% 95.6%, 41.8% 96.8%, 37.2% 97.6%, 32.9% 97.0%, 29.2% 94.7%, 26.2% 91.1%, 23.8% 87.5%, 21.1% 84.5%, 17.7% 82.3%, 13.6% 80.5%, 9.6% 78.3%, 6.7% 75.0%, 5.3% 70.8%, 5.4% 66.2%, 5.8% 61.8%, 5.7% 57.8%, 4.4% 54.0%, 2.5% 50.0%, 0.9% 45.7%, 0.8% 41.3%, 2.4% 37.2%, 5.4% 33.8%, 8.6% 30.7%, 11.0% 27.5%, 12.5% 23.8%, 13.6% 19.5%, 15.2% 15.2%, 17.9% 11.7%, 21.7% 9.6%, 26.3% 8.9%, 30.7% 8.6%, 34.6% 7.7%, 38.2% 5.8%, 41.8% 3.2%, 45.7% 0.9%);
+  --md-shape-sunny: polygon(50.0% 0.0%, 54.2% 1.7%, 57.9% 5.2%, 61.4% 7.5%, 65.6% 7.2%, 70.5% 6.0%, 75.0% 6.7%, 77.8% 10.3%, 79.2% 15.1%, 81.1% 18.9%, 84.9% 20.8%, 89.7% 22.2%, 93.3% 25.0%, 94.0% 29.5%, 92.8% 34.4%, 92.5% 38.6%, 94.8% 42.1%, 98.3% 45.8%, 100.0% 50.0%, 98.3% 54.2%, 94.8% 57.9%, 92.5% 61.4%, 92.8% 65.6%, 94.0% 70.5%, 93.3% 75.0%, 89.7% 77.8%, 84.9% 79.2%, 81.1% 81.1%, 79.2% 84.9%, 77.8% 89.7%, 75.0% 93.3%, 70.5% 94.0%, 65.6% 92.8%, 61.4% 92.5%, 57.9% 94.8%, 54.2% 98.3%, 50.0% 100.0%, 45.8% 98.3%, 42.1% 94.8%, 38.6% 92.5%, 34.4% 92.8%, 29.5% 94.0%, 25.0% 93.3%, 22.2% 89.7%, 20.8% 84.9%, 18.9% 81.1%, 15.1% 79.2%, 10.3% 77.8%, 6.7% 75.0%, 6.0% 70.5%, 7.2% 65.6%, 7.5% 61.4%, 5.2% 57.9%, 1.7% 54.2%, 0.0% 50.0%, 1.7% 45.8%, 5.2% 42.1%, 7.5% 38.6%, 7.2% 34.4%, 6.0% 29.5%, 6.7% 25.0%, 10.3% 22.2%, 15.1% 20.8%, 18.9% 18.9%, 20.8% 15.1%, 22.2% 10.3%, 25.0% 6.7%, 29.5% 6.0%, 34.4% 7.2%, 38.6% 7.5%, 42.1% 5.2%, 45.8% 1.7%);
+
   /* Ruch: schemat „expressive” — spatial (położenie, kształt) sprężynuje, effects (kolor, krycie) nie */
   --md-motion-spatial-fast: 350ms cubic-bezier(0.42, 1.67, 0.21, 0.90);
   --md-motion-spatial-default: 500ms cubic-bezier(0.38, 1.21, 0.22, 1.00);
@@ -898,6 +905,7 @@ body {
 }
 
 .m3-vod-chip.active {
+  border-radius: var(--md-corner-full);
   background-color: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
   box-shadow: inset 0 0 0 2px var(--md-sys-color-primary);
@@ -1180,6 +1188,7 @@ body {
 
 .m3-card-fav-btn.is-fav,
 .m3-card-fav-btn.active {
+  border-radius: var(--md-corner-m);
   background-color: var(--md-sys-color-favorite-container);
   color: var(--md-sys-color-favorite);
 }
@@ -1309,7 +1318,7 @@ body {
 @media (min-width: 768px) {
   .m3-sheet-content {
     border-radius: var(--md-corner-xl);
-    animation: m3ModalPop var(--md-motion-spatial-fast);
+    animation: m3ModalPop var(--md-motion-spatial-default);
   }
   
   #m3-sheet-episodes .m3-sheet-content,
@@ -1380,6 +1389,11 @@ body {
   gap: 8px;
   flex-shrink: 0;
   background-color: var(--md-sys-color-surface-container-high);
+}
+
+/* Przyklejony tytuł dotyka krawędzi arkusza, więc obwódka fokusu musi iść do środka */
+.m3-sheet-title-row .m3-icon-btn:focus-visible {
+  outline-offset: -3px;
 }
 
 /* VOD Watch Providers Card Styles in Modal */
@@ -1700,8 +1714,10 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 40px;
   padding: 8px 14px;
-  border-radius: var(--md-corner-full);
+  border: none;
+  border-radius: var(--md-corner-m);
   background-color: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
   font-family: inherit;
@@ -1710,7 +1726,7 @@ body {
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all var(--md-transition-normal);
+  transition: border-radius var(--md-motion-spatial-default), background-color var(--md-motion-effects-default), color var(--md-motion-effects-default);
 }
 
 .m3-season-tab:hover {
@@ -1718,10 +1734,24 @@ body {
 }
 
 .m3-season-tab.active {
-  background-color: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-  border-color: transparent;
-  box-shadow: var(--md-shadow-1);
+  border-radius: var(--md-corner-full);
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+/* Ukończony sezon: drugi akcent palety */
+.m3-season-tab.complete {
+  background-color: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.m3-season-tab.complete.active {
+  background-color: var(--md-sys-color-tertiary);
+  color: var(--md-sys-color-on-tertiary);
+}
+
+.m3-season-tab .material-symbols-rounded {
+  font-size: 18px;
 }
 
 .m3-season-tab-badge {
@@ -1944,28 +1974,222 @@ body {
   width: 100%;
 }
 
-.m3-toolbar-divider {
+/* Nagłówek biblioteki: liczba pozycji w stylu display. Leży pod przyklejonym paskiem, więc odjeżdża z listą. */
+.m3-library-headline {
+  display: flex;
+  align-items: last baseline;
+  gap: 14px;
+  min-width: 0;
+}
+
+.m3-library-headline[hidden] {
   display: none;
 }
 
-.m3-visible-count-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  white-space: nowrap;
+.m3-library-count {
+  font-size: clamp(3.5625rem, 16vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--md-sys-color-primary);
+  transform-origin: left center;
+}
+
+/* Zmiana nazwy animacji uruchamia ją od nowa przy przełączeniu Filmy / Seriale */
+.m3-library-headline[data-rodzaj="movies"] .m3-library-count {
+  animation: licznikFilmow var(--md-motion-spatial-slow);
+}
+
+.m3-library-headline[data-rodzaj="shows"] .m3-library-count {
+  animation: licznikSeriali var(--md-motion-spatial-slow);
+}
+
+@keyframes licznikFilmow {
+  from { transform: scale(0.7); }
+}
+
+@keyframes licznikSeriali {
+  from { transform: scale(0.7); }
+}
+
+.m3-library-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.m3-library-noun {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--md-sys-color-on-surface);
+}
+
+.m3-library-context {
   font-size: 0.875rem;
-  font-weight: 500;
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.m3-visible-count-pill .m3-count-icon {
+/* Falisty wskaźnik postępu M3 Expressive: fala = zrobione, prosty tor z kropką = reszta */
+.m3-wavy-progress {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 14px;
+  color: var(--md-sys-color-primary);
+}
+
+.m3-wavy-progress.complete {
+  color: var(--md-sys-color-tertiary);
+}
+
+.m3-wavy-progress-active {
+  flex: 0 0 var(--postep);
+  height: 14px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='14'%3E%3Cpath d='M-16 7Q-8 15 0 7T16 7T32 7T48 7' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 50% / 32px 14px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='14'%3E%3Cpath d='M-16 7Q-8 15 0 7T16 7T32 7T48 7' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 50% / 32px 14px repeat-x;
+  animation: fala 2s linear 3;
+}
+
+.m3-wavy-progress-track {
+  position: relative;
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: var(--md-corner-full);
+  background-color: var(--md-sys-color-secondary-container);
+}
+
+.m3-wavy-progress-track::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.m3-wavy-progress.complete .m3-wavy-progress-track {
   display: none;
 }
 
-.m3-visible-count-pill .m3-count-val {
+@keyframes fala {
+  from { -webkit-mask-position: 0 50%; mask-position: 0 50%; }
+  to { -webkit-mask-position: 32px 50%; mask-position: 32px 50%; }
+}
+
+/* Postęp wybranego sezonu */
+.m3-season-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Statystyki: jedna liczba dominuje, reszta ją uzupełnia */
+.m3-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.m3-stat-hero {
+  grid-column: 1 / -1;
+  padding: 20px 24px;
+  border-radius: var(--md-corner-xl-increased);
+  background-color: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.m3-stat-hero-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.m3-stat-hero-value {
+  font-size: clamp(2.75rem, 14vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.m3-stat-tile {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--md-corner-l);
+  background-color: var(--md-sys-color-surface-container);
+}
+
+.m3-stat-tile.wide {
+  grid-column: span 3;
+}
+
+.m3-stat-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.m3-stat-value {
+  font-size: 1.35rem;
   font-weight: 700;
-  color: var(--md-sys-color-on-surface);
+  line-height: 1.75rem;
+  height: 1.75rem;
+}
+
+/* Medal reżysera: portret w kształcie zależnym od stopnia odznaki */
+.m3-director-medal {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  transition: transform var(--md-motion-spatial-default);
+}
+
+.m3-director-medal img {
+  position: absolute;
+  inset: 3px;
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  clip-path: inherit;
+  background-color: var(--md-sys-color-surface-container-highest);
+}
+
+.m3-director-badge-card:hover .m3-director-medal {
+  transform: rotate(20deg) scale(1.06);
+}
+
+.m3-director-badge-card:hover .m3-director-medal img {
+  transform: rotate(-20deg);
+}
+
+/* Ukończony serial na liście */
+.m3-done-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 4px;
+  border-radius: var(--md-corner-full);
+  background-color: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  font-weight: 700;
+}
+
+.m3-done-badge .material-symbols-rounded {
+  font-size: 14px;
 }
 
 .m3-sort-control-group {
@@ -2064,9 +2288,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--md-corner-m);
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
+  clip-path: var(--md-shape-cookie-9);
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
 }
 
 .m3-upcoming-header-text {
@@ -2119,8 +2343,18 @@ body {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.m3-empty-state-icon {
+.m3-empty-state-icon.material-symbols-rounded {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  margin-bottom: 8px;
   font-size: 48px;
+  clip-path: var(--md-shape-cookie-9);
+  background-color: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  animation: popIn var(--md-motion-spatial-slow);
 }
 
 .m3-empty-state h3 {
@@ -2249,6 +2483,66 @@ body {
   color: var(--md-sys-color-primary);
   margin-bottom: 6px;
   line-height: 1.3;
+}
+
+/* Najbliższa premiera: jedyna duża karta na ekranie */
+.m3-upcoming-card.m3-upcoming-hero {
+  gap: 20px;
+  padding: 20px;
+  border-radius: var(--md-corner-xl-increased);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  animation: popIn var(--md-motion-spatial-slow);
+  transition: border-radius var(--md-motion-spatial-default);
+}
+
+.m3-upcoming-card.m3-upcoming-hero:active {
+  border-radius: var(--md-corner-xxl);
+}
+
+.m3-upcoming-hero .m3-upcoming-poster {
+  width: 104px;
+  height: 156px;
+  border-radius: var(--md-corner-l-increased);
+}
+
+.m3-upcoming-hero-label,
+.m3-upcoming-hero-date,
+.m3-upcoming-hero .m3-upcoming-subtitle {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: inherit;
+}
+
+.m3-upcoming-hero-date {
+  white-space: nowrap;
+}
+
+.m3-upcoming-hero .m3-upcoming-title {
+  color: inherit;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.m3-upcoming-hero-countdown {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.m3-upcoming-hero-number {
+  font-size: clamp(3.5625rem, 15vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
 }
 
 .m3-countdown-badge {

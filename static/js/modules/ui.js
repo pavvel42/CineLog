@@ -2,7 +2,7 @@
 // CineLog - UI, Theming, Navigation & Modals Module
 // ==========================================================================
 
-import { state, isUserDatabaseDemo, getActiveEnvMode, fetchWithTimeout, escapeHtml } from './state.js';
+import { state, isUserDatabaseDemo, getActiveEnvMode, fetchWithTimeout, escapeHtml, odmien } from './state.js';
 import { PALETTE_CACHE_KEY, buildPalette, normalizeSeed } from './palette.js';
 
 let lastPalettes = null;
@@ -553,4 +553,48 @@ export function renderEmptyState(grid, rodzaj, zapytanie) {
     }
     if (filtrVod) document.querySelector('.m3-vod-chip[data-vod="all"]')?.click();
   });
+}
+
+const ZAKRES_ZAKLADKI = {
+  watched: "w obejrzanych",
+  watching: "w trakcie oglądania",
+  watchlist: "na liście do obejrzenia",
+  favorites: "w ulubionych",
+  top_rated: "z oceną 4★ i wyżej",
+};
+
+/**
+ * Duża liczba nad listą. Rysowanie listy bywa opóźnione (filtr VOD czeka na sieć), więc wynik
+ * dla drugiej, niewidocznej już biblioteki jest pomijany.
+ * @param {number} liczba
+ * @param {"movies"|"shows"} rodzaj
+ */
+export function pokazLicznikBiblioteki(liczba, rodzaj) {
+  const naglowek = document.getElementById("m3-library-headline");
+  if (!naglowek || (state.mode || "movies") !== rodzaj) return;
+
+  const filmy = rodzaj === "movies";
+  const zakladka = String((filmy ? state.activeMovieTab : state.activeShowTab) || "all").replace(/_shows$/, "");
+  const szukane = document.getElementById("m3-search-input")?.value.trim();
+  let zakres = ZAKRES_ZAKLADKI[zakladka] || "w bibliotece";
+  if (szukane) zakres = "pasuje do wyszukiwania";
+  else if (state.activeVodFilter !== "all") zakres += ", z filtrem";
+
+  naglowek.dataset.rodzaj = rodzaj;
+  document.getElementById("m3-visible-count").textContent = String(liczba);
+  document.getElementById("m3-library-noun").textContent = filmy
+    ? odmien(liczba, "film", "filmy", "filmów")
+    : odmien(liczba, "serial", "seriale", "seriali");
+  document.getElementById("m3-library-context").textContent = zakres;
+}
+
+/**
+ * Falisty wskaźnik postępu M3 Expressive.
+ * @param {number} procent 0–100
+ * @param {string} etykieta nazwa dla czytników ekranu
+ * @returns {string} HTML
+ */
+export function falistyPostep(procent, etykieta) {
+  const p = Math.min(Math.max(Math.round(Number(procent) || 0), 0), 100);
+  return `<div class="m3-wavy-progress ${p === 100 ? "complete" : ""}" role="progressbar" aria-label="${escapeHtml(etykieta)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" style="--postep: ${p}%;"><span class="m3-wavy-progress-active"></span><span class="m3-wavy-progress-track"></span></div>`;
 }

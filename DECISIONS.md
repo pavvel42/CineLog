@@ -130,3 +130,10 @@ Decyzje sprzed założenia rejestru opisują wiadomości commitów (`git log`).
 - **Dlaczego:** `movies.js` używał `localOmdbKey`, którego nie zdefiniowano. Build i składnia przechodziły, a karta
   filmu bez odpowiedzi TMDb zostawała na „Wczytywanie szczegółów filmu...”. Wcześniej tak samo padł brak importu w `ui.js`.
 - **Źródło:** `e2e/karty-i-puste-stany.spec.js`.
+
+## 2026-12-23 — Ekspresja M3: duża liczba, kształty i falisty postęp w czystym CSS
+- **Wybrano:** nagłówek biblioteki z liczbą w stylu display zamiast pigułki z licznikiem, kształty jako `clip-path: polygon()`
+  o równej liczbie wierzchołków (tokeny `--md-shape-*`), falisty postęp jako maska SVG, rola `tertiary` dla rzeczy ukończonych.
+- **Odrzucono:** `@material/web` (nowa zależność dla kilku elementów) oraz fale i kształty rysowane w JS.
+- **Dlaczego:** kolory i kształty mieściły się w M3, ale wszystkie elementy miały podobną wagę i brakowało wyraźnego punktu skupienia.
+- **Źródło:** `e2e/m3-ekspresja.spec.js`.

@@ -1,4 +1,4 @@
-import { state, getGradientForTitle, apiFetch, wybierzTrafienieWTmdb, escapeHtml, safeUrl, bibliotekaNaSerwerze } from './state.js';
+import { state, getGradientForTitle, apiFetch, wybierzTrafienieWTmdb, escapeHtml, safeUrl, bibliotekaNaSerwerze, odmien } from './state.js';
 import { showToastNotification } from './ui.js';
 import { openMovieDetail } from './movies.js';
 import { openEpisodeTracker } from './shows.js';
@@ -192,6 +192,37 @@ function formatDatePL(dateStr) {
   return Number.isNaN(d.getTime()) ? String(dateStr) : d.toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" });
 }
 
+/** Plakat albo jego zastępnik z tytułem. Dane z TMDb/biblioteki trafiają do HTML tylko po escapowaniu. */
+function plakatHtml(it) {
+  const safeTitle = escapeHtml(it.title);
+  const posterSrc = safeUrl(it.poster_url);
+  const zastepnik = (display) => `<div class="m3-upcoming-poster" style="display: ${display}; align-items: center; justify-content: center; background: ${getGradientForTitle(it.title)}; font-size: 10px; color: #fff; font-weight: 700; text-align: center; padding: 4px;">${safeTitle}</div>`;
+  return posterSrc
+    ? `<img src="${escapeHtml(posterSrc)}" alt="${safeTitle}" class="m3-upcoming-poster" loading="lazy" data-fallback-display="flex">${zastepnik("none")}`
+    : zastepnik("flex");
+}
+
+function najblizszaHtml(it) {
+  const dni = Number(it.days_left);
+  const liczba = dni === 0 ? "Dziś" : dni === 1 ? "Jutro" : String(dni);
+  return `
+    <div class="m3-upcoming-card m3-upcoming-hero" data-id="${escapeHtml(it.id)}" data-type="${escapeHtml(it.media_type)}" data-title="${escapeHtml(it.title)}">
+      ${plakatHtml(it)}
+      <div class="m3-upcoming-body">
+        <div>
+          <div class="m3-upcoming-hero-label">Najbliższa premiera</div>
+          <div class="m3-upcoming-title">${escapeHtml(it.title)}</div>
+        </div>
+        <div>
+          <div class="m3-upcoming-hero-countdown"><span class="m3-upcoming-hero-number">${escapeHtml(liczba)}</span>${dni > 1 ? `<span>${odmien(dni, "dzień", "dni", "dni")}</span>` : ""}</div>
+          <div class="m3-upcoming-subtitle">${escapeHtml(it.status_label || "")}</div>
+          <div class="m3-upcoming-hero-date">${escapeHtml(formatDatePL(it.release_date))}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderUpcoming() {
   const contentEl = document.getElementById("m3-upcoming-content");
   if (!contentEl) return;
@@ -227,10 +258,13 @@ function renderUpcoming() {
     return;
   }
 
-  const thisWeek = filtered.filter(i => i.days_left >= 0 && i.days_left <= 7);
-  const thisMonth = filtered.filter(i => i.days_left >= 8 && i.days_left <= 30);
-  const future = filtered.filter(i => i.days_left >= 31 && i.days_left < 9999);
-  const inProd = filtered.filter(i => i.days_left === 9999);
+  // Najbliższa premiera z datą dostaje dużą kartę i nie powtarza się na liście niżej.
+  const najblizsza = filtered.find(i => i.days_left >= 0 && i.days_left < 9999);
+  const reszta = filtered.filter(i => i !== najblizsza);
+  const thisWeek = reszta.filter(i => i.days_left >= 0 && i.days_left <= 7);
+  const thisMonth = reszta.filter(i => i.days_left >= 8 && i.days_left <= 30);
+  const future = reszta.filter(i => i.days_left >= 31 && i.days_left < 9999);
+  const inProd = reszta.filter(i => i.days_left === 9999);
 
   let html = "";
 
@@ -252,13 +286,8 @@ function renderUpcoming() {
       ? `<span class="m3-meta-badge" style="font-size: 11px; padding: 2px 6px;"><span class="material-symbols-rounded" style="font-size: 12px;">tv</span> Serial</span>`
       : `<span class="m3-meta-badge" style="font-size: 11px; padding: 2px 6px;"><span class="material-symbols-rounded" style="font-size: 12px;">movie</span> Film</span>`;
 
-    // Tytuł i adres plakatu pochodzą z TMDb/biblioteki — do HTML tylko po escapowaniu.
     const safeTitle = escapeHtml(it.title);
-    const posterSrc = safeUrl(it.poster_url);
-    const titleFallbackHtml = (display) => `<div class="m3-upcoming-poster" style="display: ${display}; align-items: center; justify-content: center; background: ${getGradientForTitle(it.title)}; font-size: 10px; color: #fff; font-weight: 700; text-align: center; padding: 4px;">${safeTitle}</div>`;
-    const posterHtml = posterSrc
-      ? `<img src="${escapeHtml(posterSrc)}" alt="${safeTitle}" class="m3-upcoming-poster" loading="lazy" data-fallback-display="flex">${titleFallbackHtml("none")}`
-      : titleFallbackHtml("flex");
+    const posterHtml = plakatHtml(it);
 
     return `
       <div class="m3-upcoming-card" data-id="${escapeHtml(it.id)}" data-type="${escapeHtml(it.media_type)}" data-title="${safeTitle}">
@@ -296,6 +325,7 @@ function renderUpcoming() {
     `;
   };
 
+  if (najblizsza) html += najblizszaHtml(najblizsza);
   html += createSection("W tym tygodniu (Odcinki na bieżąco & premiery)", "local_fire_department", thisWeek);
   html += createSection("W tym miesiącu", "calendar_view_month", thisMonth);
   html += createSection("Później", "hourglass_empty", future);
