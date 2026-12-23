@@ -436,8 +436,10 @@ function initMovieStatusButtons(movie, btnWatched, btnWatchlist, starsContainer)
   btnWatched.onclick = () => {
     if (movie.status !== "watched") {
       updateMovieStatus(movie.uuid, "watched");
-      movie.status = "watched";
+      // Arkusz może trzymać starszą kopię wpisu (synchronizacja podmienia bibliotekę).
+      Object.assign(movie, znajdzFilm(movie.uuid), { status: "watched" });
       updateStatusUI();
+      renderMovieRatingStars(movie, starsContainer);
       renderMovies();
       updateStats();
     }
@@ -773,20 +775,50 @@ async function zmienFilm(uuid, zmiany, { komunikat, blad, moznaCofnac = false })
   }
 }
 
+// Seans zdjęty przed chwilą z „Obejrzane”: szybki powrót to cofnięcie pomyłki, a nie nowy seans.
+const CZAS_NA_POWROT_MS = 10 * 60 * 1000;
+const zdjeteSeanse = new Map();
+
+function zapamietajSeans(film) {
+  if (film.rating || film.watch_date) zdjeteSeanse.set(film.uuid, { ocena: film.rating, data: film.watch_date, czas: Date.now() });
+}
+
+/** Oddaje zapamiętany seans tylko raz: po „Cofnij” kolejne „Obejrzane” oznacza już nowy seans. */
+function odbierzSeans(film) {
+  const seans = zdjeteSeanse.get(film.uuid);
+  zdjeteSeanse.delete(film.uuid);
+  return seans && Date.now() - seans.czas < CZAS_NA_POWROT_MS ? seans : null;
+}
+
+function opisSeansu({ ocena, data }) {
+  const [rok, miesiac, dzien] = String(data || "").slice(0, 10).split("-");
+  const czesci = ["obejrzane", ocena ? `${ocena}★` : "", dzien ? `${dzien}.${miesiac}.${rok}` : ""].filter(Boolean);
+  return `Przywrócono: ${czesci.join(", ")}`;
+}
+
 /**
  * @param {string} uuid
  * @param {"watched"|"watchlist"} status
  * @param {{wyczyscOcene?: boolean}} [opcje]
  */
 function updateMovieStatus(uuid, status, { wyczyscOcene = false } = {}) {
+  const film = znajdzFilm(uuid);
   const zmiany = { status };
-  // Data obejrzenia jest odświeżana przy KAŻDYM oznaczeniu jako obejrzany.
-  // Warunek "tylko gdy pusta" zostawiał stare daty z importu TVTime, więc film
-  // oznaczony dzisiaj nadal sortował się według daty sprzed lat.
-  if (status === "watched") zmiany.watch_date = localTimestamp();
+  if (film && film.status === "watched" && status !== "watched") zapamietajSeans(film);
+  const przywracany = film && status === "watched" ? odbierzSeans(film) : null;
+  if (przywracany) {
+    zmiany.watch_date = przywracany.data;
+    if (przywracany.ocena) zmiany.rating = przywracany.ocena;
+  } else if (status === "watched") {
+    // Data obejrzenia jest odświeżana przy KAŻDYM oznaczeniu jako obejrzany (poza powrotem wyżej).
+    // Warunek "tylko gdy pusta" zostawiał stare daty z importu TVTime, więc film
+    // oznaczony dzisiaj nadal sortował się według daty sprzed lat.
+    zmiany.watch_date = localTimestamp();
+  }
   if (wyczyscOcene) zmiany.rating = null;
+  const komunikatObejrzane = przywracany ? opisSeansu(przywracany) : "Oznaczono jako obejrzane! 🎉";
   return zmienFilm(uuid, zmiany, {
-    komunikat: status === "watched" ? "Oznaczono jako obejrzane! 🎉" : "Przeniesiono na listę „Do obejrzenia”.",
+    komunikat: status === "watched" ? komunikatObejrzane : "Przeniesiono na listę „Do obejrzenia”.",
     blad: "Nie udało się zapisać zmiany statusu na serwerze.",
     moznaCofnac: true,
   });

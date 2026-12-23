@@ -196,8 +196,9 @@ function switchTab(tabId) {
   const searchBar = document.querySelector(".m3-search-bar");
   const fab = document.getElementById("m3-fab-add");
 
-  // W „Dla Ciebie” główną akcją jest pytanie do asystenta; FAB zasłaniałby przycisk wysyłania.
-  if (fab) fab.hidden = tabId === "recommendations" || tabId === "for_you";
+  // W „Dla Ciebie” główną akcją jest pytanie do asystenta (FAB zasłaniałby przycisk wysyłania),
+  // a „Premiery” to kalendarz do przeglądania, w którym FAB tylko przykrywał karty.
+  if (fab) fab.hidden = ["recommendations", "for_you", "upcoming"].includes(tabId);
 
   document.getElementById("m3-library-headline")?.toggleAttribute("hidden", ["recommendations", "for_you", "upcoming"].includes(tabId));
   renderOgladajDalej();

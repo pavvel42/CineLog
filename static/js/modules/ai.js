@@ -618,7 +618,7 @@ export function resolveMentionTags(userText = "") {
   }
   if (/@(?:planowane_filmy|do_obejrzenia_filmy|watchlist_movies)\b/i.test(userText)) {
     const wl = (state.movies || []).filter(m => m.status === 'watchlist').map(m => `"${m.title}"`);
-    injectedLines.push(`[Kontekst @planowane_filmy (${wl.length})]: ${wl.join(", ") || "Brak"}`);
+    injectedLines.push(`[Kontekst @do_obejrzenia_filmy (${wl.length})]: ${wl.join(", ") || "Brak"}`);
   }
   if (/@(?:obejrzane_filmy|watched_movies)\b/i.test(userText)) {
     const wm = (state.movies || []).filter(m => m.status === 'watched').map(m => `"${m.title}" (${m.rating ? m.rating + '★' : 'obejrzany'})`);
@@ -630,7 +630,7 @@ export function resolveMentionTags(userText = "") {
   }
   if (/@(?:planowane_seriale|do_obejrzenia_seriale|watchlist_shows)\b/i.test(userText)) {
     const wl = (state.shows || []).filter(s => s.status === 'watchlist').map(s => `"${s.title}"`);
-    injectedLines.push(`[Kontekst @planowane_seriale (${wl.length})]: ${wl.join(", ") || "Brak"}`);
+    injectedLines.push(`[Kontekst @do_obejrzenia_seriale (${wl.length})]: ${wl.join(", ") || "Brak"}`);
   }
   if (/@(?:obejrzane_seriale|watched_shows)\b/i.test(userText)) {
     const ws = (state.shows || []).filter(s => s.status === 'watched').map(s => `"${s.title}" (${s.rating ? s.rating + '★' : 'obejrzany'})`);
@@ -640,7 +640,7 @@ export function resolveMentionTags(userText = "") {
   // 2. Specific Item Mentions: @"Tytuł ze spacjami" or @Tytuł
   const itemMentionRegex = /@(?:"([^"]+)"|([a-zA-Z0-9_\u00C0-\u017E\-]+))/g;
   let m;
-  const knownTags = ["ulubione_filmy", "planowane_filmy", "obejrzane_filmy", "ulubione_seriale", "planowane_seriale", "obejrzane_seriale", "do_obejrzenia", "wszystko", "film_serial"];
+  const knownTags = ["ulubione_filmy", "planowane_filmy", "obejrzane_filmy", "ulubione_seriale", "planowane_seriale", "obejrzane_seriale", "do_obejrzenia", "do_obejrzenia_filmy", "do_obejrzenia_seriale", "wszystko", "film_serial"];
   
   while ((m = itemMentionRegex.exec(userText)) !== null) {
     const rawTag = (m[1] || m[2] || "").trim();
@@ -656,7 +656,7 @@ export function resolveMentionTags(userText = "") {
     });
 
     if (foundMovie) {
-      injectedLines.push(`[Wskazany przez użytkownika film @${foundMovie.title}]: Rok: ${foundMovie.year || ''} | Status: ${foundMovie.status === 'watched' ? 'Obejrzany' : 'Planowany (Watchlist)'} | Ocena: ${foundMovie.rating ? foundMovie.rating + '/5★' : 'Brak oceny'} | Gatunek: ${foundMovie.genre || 'brak'} | Opis: ${foundMovie.plot || foundMovie.overview || ''}`);
+      injectedLines.push(`[Wskazany przez użytkownika film @${foundMovie.title}]: Rok: ${foundMovie.year || ''} | Status: ${foundMovie.status === 'watched' ? 'Obejrzany' : 'Do obejrzenia (Watchlist)'} | Ocena: ${foundMovie.rating ? foundMovie.rating + '/5★' : 'Brak oceny'} | Gatunek: ${foundMovie.genre || 'brak'} | Opis: ${foundMovie.plot || foundMovie.overview || ''}`);
       continue;
     }
 
@@ -667,7 +667,7 @@ export function resolveMentionTags(userText = "") {
     });
 
     if (foundShow) {
-      injectedLines.push(`[Wskazany przez użytkownika serial @${foundShow.title}]: Rok: ${foundShow.year || ''} | Status: ${foundShow.status === 'watched' ? 'Ukończony' : 'W trakcie / Planowany'} | Postęp: ${foundShow.progress || foundShow.total_episodes || ''} | Ocena: ${foundShow.rating ? foundShow.rating + '/5★' : 'Brak oceny'} | Gatunek: ${foundShow.genre || 'brak'} | Opis: ${foundShow.plot || foundShow.overview || ''}`);
+      injectedLines.push(`[Wskazany przez użytkownika serial @${foundShow.title}]: Rok: ${foundShow.year || ''} | Status: ${foundShow.status === 'watched' ? 'Ukończony' : (foundShow.status === 'watching' ? 'W trakcie' : 'Do obejrzenia (Watchlist)')} | Postęp: ${foundShow.progress || foundShow.total_episodes || ''} | Ocena: ${foundShow.rating ? foundShow.rating + '/5★' : 'Brak oceny'} | Gatunek: ${foundShow.genre || 'brak'} | Opis: ${foundShow.plot || foundShow.overview || ''}`);
     }
   }
 

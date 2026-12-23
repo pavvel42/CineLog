@@ -619,12 +619,27 @@ body {
   transform: scaleX(1);
 }
 
+/* Pływające przyciski w jednym rzędzie: strzałka na lewo od „Dodaj”, żeby żaden nie leżał na kartach */
+.m3-fab-row {
+  position: fixed;
+  bottom: 32px;
+  right: 32px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .m3-fab-row {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    right: 16px;
+  }
+}
+
 /* Scroll To Top Button */
 .m3-scroll-top-btn {
-  position: fixed;
-  bottom: 100px;
-  right: 36px;
-  z-index: 95;
   background-color: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
   border: none;
@@ -642,13 +657,6 @@ body {
   transition: opacity var(--md-motion-effects-default), transform var(--md-motion-spatial-fast), background-color var(--md-motion-effects-default);
 }
 
-@media (max-width: 767px) {
-  .m3-scroll-top-btn {
-    bottom: calc(148px + env(safe-area-inset-bottom));
-    right: 20px;
-  }
-}
-
 .m3-scroll-top-btn.show {
   opacity: 1;
   pointer-events: auto;
@@ -661,10 +669,7 @@ body {
 
 /* Extended Floating Action Button (FAB) */
 .m3-fab {
-  position: fixed;
-  bottom: calc(80px + env(safe-area-inset-bottom));
-  right: 16px;
-  z-index: 90;
+  pointer-events: auto;
   height: 56px;
   min-width: 56px;
   padding: 0 16px;
@@ -682,13 +687,6 @@ body {
   cursor: pointer;
   box-shadow: var(--md-shadow-2);
   transition: border-radius var(--md-motion-spatial-fast), background-color var(--md-motion-effects-default);
-}
-
-@media (min-width: 768px) {
-  .m3-fab {
-    bottom: 32px;
-    right: 32px;
-  }
 }
 
 .m3-fab:hover {
@@ -714,7 +712,7 @@ body {
 
 /* Main Content Area */
 .m3-main {
-  padding: 0 32px 32px 32px;
+  padding: 0 32px 104px 32px; /* na dole miejsce na FAB: 32 odstępu + 56 wysokości + 16 luzu */
   display: flex;
   flex-direction: column;
   gap: 16px;

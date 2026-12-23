@@ -161,7 +161,7 @@ async function spinRoulette() {
         <div style="display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap;">
           ${!inLibrary ? `
             <button type="button" class="m3-btn-action-primary" id="m3-roulette-add-btn">
-              <span class="material-symbols-rounded" style="font-size: 16px;">bookmark</span> Dodaj do Do obejrzenia
+              <span class="material-symbols-rounded" style="font-size: 16px;">bookmark</span> Dodaj na listę „Do obejrzenia”
             </button>
           ` : `
             <span class="m3-meta-badge" style="background: var(--md-sys-color-success-container); color: var(--md-sys-color-success); border: 1px solid transparent;">
@@ -198,7 +198,7 @@ function createRecommendationCard(item, matchPct = 96) {
     <div class="m3-rec-poster-box">
       <img src="${escapeHtml(safeUrl(poster))}" alt="${escapeHtml(title)}" loading="lazy">
       <span class="m3-rec-match-badge">${matchPct}% Zgodności</span>
-      <button type="button" class="m3-rec-quick-add" title="Dodaj do Planowanych">
+      <button type="button" class="m3-rec-quick-add" title="Dodaj na listę „Do obejrzenia”">
         <span class="material-symbols-rounded" style="font-size: 20px;">bookmark_add</span>
       </button>
     </div>
@@ -749,10 +749,10 @@ mentionChips.forEach(chip => {
 
 const MENTION_DEFAULT_TAGS = [
   { tag: "@ulubione_filmy", displayTag: "@ulubione_filmy", desc: "Twoje najwyżej ocenione filmy", icon: "movie" },
-  { tag: "@planowane_filmy", displayTag: "@planowane_filmy", desc: "Twoja lista filmów do obejrzenia", icon: "bookmark" },
+  { tag: "@do_obejrzenia_filmy", displayTag: "@do_obejrzenia_filmy", desc: "Twoja lista filmów do obejrzenia", icon: "bookmark" },
   { tag: "@obejrzane_filmy", displayTag: "@obejrzane_filmy", desc: "Wszystkie Twoje obejrzane filmy", icon: "check_circle" },
   { tag: "@ulubione_seriale", displayTag: "@ulubione_seriale", desc: "Twoje ulubione seriale", icon: "tv" },
-  { tag: "@planowane_seriale", displayTag: "@planowane_seriale", desc: "Twoja lista seriali do obejrzenia", icon: "bookmark" },
+  { tag: "@do_obejrzenia_seriale", displayTag: "@do_obejrzenia_seriale", desc: "Twoja lista seriali do obejrzenia", icon: "bookmark" },
   { tag: "@obejrzane_seriale", displayTag: "@obejrzane_seriale", desc: "Wszystkie Twoje obejrzane seriale", icon: "check_circle" },
 ];
 
@@ -760,7 +760,7 @@ function buildLibraryMentionSuggestion(item, noun, watchedLabel, icon) {
   const hasSpecial = item.title.includes(" ") || item.title.includes(",") || item.title.includes(".") || item.title.includes("-");
   const insertTag = hasSpecial ? `@\"${item.title}\"` : `@${item.title}`;
   const yearStr = item.year ? ` (${item.year})` : "";
-  const statusStr = item.status === "watched" ? watchedLabel : "Planowany";
+  const statusStr = item.status === "watched" ? watchedLabel : (item.status === "watching" ? "W trakcie" : "Do obejrzenia");
   return {
     tag: insertTag,
     displayTag: `@${item.title}`,

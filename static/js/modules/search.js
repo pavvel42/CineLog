@@ -38,7 +38,7 @@ function setConfirmedType(type) {
   if (type === "series") {
     if (labelWatched) labelWatched.innerText = "W trakcie oglądania";
     if (iconWatched) iconWatched.innerText = "play_circle";
-    if (labelWatchlist) labelWatchlist.innerText = "Planowane";
+    if (labelWatchlist) labelWatchlist.innerText = "Do obejrzenia";
     if (confirmedStatus === "watched" || confirmedStatus === "watching") {
       if (progressBox) progressBox.style.display = "block";
     } else {
@@ -48,7 +48,7 @@ function setConfirmedType(type) {
   } else {
     if (labelWatched) labelWatched.innerText = "Obejrzane";
     if (iconWatched) iconWatched.innerText = "check_circle";
-    if (labelWatchlist) labelWatchlist.innerText = "Planowane";
+    if (labelWatchlist) labelWatchlist.innerText = "Do obejrzenia";
     if (progressBox) progressBox.style.display = "none";
     if (typeBadge) typeBadge.innerHTML = `🎬 FILM`;
   }

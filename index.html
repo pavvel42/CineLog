@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
 
   <!-- M3 Expressive Stylesheet with cache buster -->
-  <link rel="stylesheet" href="static/css/style.css?v=10.58">
+  <link rel="stylesheet" href="static/css/style.css?v=10.59">
 
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 
@@ -27,7 +27,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
-  <script src="static/js/theme_bootstrap.js?v=10.58"></script>
+  <script src="static/js/theme_bootstrap.js?v=10.59"></script>
 </head>
 <body>
   <div class="m3-layout">
@@ -373,10 +373,10 @@
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;" id="m3-rec-ai-mention-chips">
             <span style="flex: 1 0 100%; font-size: 0.875rem; font-weight: 600; color: var(--md-sys-color-on-surface-variant);">Wskaż kontekst</span>
             <button type="button" class="m3-chip m3-suggestion-chip" data-mention="@ulubione_filmy">🎬 @ulubione_filmy</button>
-            <button type="button" class="m3-chip m3-suggestion-chip" data-mention="@planowane_filmy">🍿 @planowane_filmy</button>
+            <button type="button" class="m3-chip m3-suggestion-chip" data-mention="@do_obejrzenia_filmy">🍿 @do_obejrzenia_filmy</button>
             <button type="button" class="m3-chip m3-suggestion-chip" data-mention="@obejrzane_filmy">✅ @obejrzane_filmy</button>
             <button type="button" class="m3-chip m3-suggestion-chip" data-mention="@ulubione_seriale">📺 @ulubione_seriale</button>
-            <button type="button" class="m3-chip m3-suggestion-chip" data-mention="@planowane_seriale">📑 @planowane_seriale</button>
+            <button type="button" class="m3-chip m3-suggestion-chip" data-mention="@do_obejrzenia_seriale">📑 @do_obejrzenia_seriale</button>
             <button type="button" class="m3-chip m3-suggestion-chip" data-mention="@obejrzane_seriale">✅ @obejrzane_seriale</button>
           </div>
 
@@ -484,16 +484,18 @@
       </section>
     </main>
 
-    <!-- Scroll To Top Button (M3 Small FAB) -->
-    <button class="m3-scroll-top-btn" id="m3-scroll-top" title="Powrót na górę">
-      <span class="material-symbols-rounded">arrow_upward</span>
-    </button>
+    <div class="m3-fab-row">
+      <!-- Scroll To Top Button (M3 Small FAB) -->
+      <button class="m3-scroll-top-btn" id="m3-scroll-top" title="Powrót na górę">
+        <span class="material-symbols-rounded">arrow_upward</span>
+      </button>
 
-    <!-- Extended FAB -->
-    <button class="m3-fab" id="m3-fab-add">
-      <span class="material-symbols-rounded">add</span>
-      <span id="m3-fab-text">Dodaj film</span>
-    </button>
+      <!-- Extended FAB -->
+      <button class="m3-fab" id="m3-fab-add">
+        <span class="material-symbols-rounded">add</span>
+        <span id="m3-fab-text">Dodaj film</span>
+      </button>
+    </div>
 
     <!-- Mobile Bottom Navigation Bar -->
     <nav class="m3-bottom-nav">
@@ -702,7 +704,7 @@
           </button>
           <button type="button" class="m3-mode-btn" id="m3-detail-btn-watchlist" style="white-space: nowrap; font-size: 0.82rem; padding: 8px 12px;">
             <span class="material-symbols-rounded" style="font-size: 16px;">bookmark</span>
-            <span>Planowane</span>
+            <span>Do obejrzenia</span>
           </button>
         </div>
         <div style="display: flex; align-items: center; gap: 6px;">
@@ -1838,10 +1840,10 @@
   </div>
 
   <script src="static/js/config.js?v=1.0"></script>
-  <script src="static/dist/drive_sync.min.js?v=10.58"></script>
-  <script src="static/dist/app.min.js?v=10.58" defer></script>
+  <script src="static/dist/drive_sync.min.js?v=10.59"></script>
+  <script src="static/dist/app.min.js?v=10.59" defer></script>
 
   <!-- Service Worker Registration for PWA -->
-  <script src="static/js/sw_register.js?v=10.58"></script>
+  <script src="static/js/sw_register.js?v=10.59"></script>
 </body>
 </html>
