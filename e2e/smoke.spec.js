@@ -76,9 +76,8 @@ test.describe("CineLog - smoke e2e", () => {
     // Bez metadanych TMDb tracker pokazuje ostatni obejrzany + 3 kolejne (1..6)
     await expect(sheet.locator(".m3-ep-item")).toHaveCount(6);
 
-    // klik na odcinek 4 -> dialog inteligentnego zaznaczania -> "tylko ten odcinek"
+    // klik na odcinek 4 (1-3 obejrzane) zaznacza go od razu, bez pytania o poprzednie
     await sheet.locator(".m3-ep-item").nth(3).click();
-    await page.locator("#m3-btn-batch-only").click();
 
     // odcinek 4 oznaczony, licznik i localStorage zaktualizowane
     await expect(sheet.locator(".m3-ep-item").nth(3)).toHaveClass(/watched/, { timeout: 5_000 });
@@ -171,7 +170,6 @@ test.describe("CineLog - smoke e2e", () => {
 
     // zaznaczenie odcinka: zapis lokalny rzuca QuotaExceeded -> toast, brak crashu
     await sheet.locator(".m3-ep-item").nth(3).click();
-    await page.locator("#m3-btn-batch-only").click();
 
     const toast = page.locator("#m3-toast-notification");
     await expect(toast).toContainText("Brak miejsca", { timeout: 5_000 });
@@ -241,12 +239,12 @@ test.describe("CineLog - smoke e2e", () => {
       uuid: "e2e-phantom-show",
       title: "Phantom Show",
       status: "watching",
-      watched_count: 19,
-      latest_progress: "S03E03",
+      watched_count: 9,
+      latest_progress: "S03E01",
       latest_season: 3,
-      latest_episode: 3,
+      latest_episode: 1,
       season_ep_counts: { "1": 8, "2": 8, "3": 8 },
-      episodes_watched: [...episodes(1, 8), ...episodes(2, 8), ...episodes(3, 3)]
+      episodes_watched: [...episodes(1, 8), ...episodes(3, 1)]
     };
     await page.addInitScript((db) => {
       localStorage.setItem("cinelog_database", JSON.stringify(db));
@@ -259,7 +257,7 @@ test.describe("CineLog - smoke e2e", () => {
     const sheet = page.locator("#m3-sheet-episodes");
     await expect(sheet).toHaveClass(/active/, { timeout: 10_000 });
 
-    // klik na S3E4 -> dialog -> "wszystkie poprzednie sezony + Sezon 3 (1-4)"
+    // klik na S3E4 (S2 i S3E2-3 nieobejrzane) -> dialog -> "wszystkie poprzednie sezony + Sezon 3 (1-4)"
     await sheet.locator(".m3-ep-item").nth(3).click();
     await page.locator("#m3-btn-batch-all-seasons").click();
 

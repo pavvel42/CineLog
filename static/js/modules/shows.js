@@ -992,6 +992,35 @@ function renderSeasonTabs() {
   }, 100);
 }
 
+const czyObejrzany = (sezon, odcinek) => (selectedShow.episodes_watched || []).some(ep => ep.season === sezon && ep.episode === odcinek);
+
+const odcinkiDo = (sezon, ostatni) => Array.from({ length: Math.max(ostatni, 0) }, (_, i) => ({ season: sezon, episode: i + 1 }));
+
+/**
+ * Liczba odcinków sezonu z najlepszego dostępnego źródła: numeracja biblioteki, a bez niej
+ * najwyższa z: metadane, licznik z importu (season_ep_counts), najwyższy obejrzany odcinek.
+ * Sztywna „10” tworzyła fantomowe odcinki E9/E10 w sezonach 8-odcinkowych.
+ */
+function dlugoscSezonu(sezon) {
+  const wBibliotece = sezonyWNumeracjiBiblioteki.has(sezon) && numeracjaTvmaze ? (numeracjaTvmaze.get(sezon) || []).length : 0;
+  if (wBibliotece) return wBibliotece;
+  const zMetadanych = Object.keys(currentShowMeta).map(klucz => klucz.split("_").map(Number)).filter(([nr]) => nr === sezon).map(([, odcinek]) => odcinek);
+  const zObejrzanych = (selectedShow.episodes_watched || []).filter(ep => ep.season === sezon).map(ep => ep.episode);
+  const zImportu = parseInt((selectedShow.season_ep_counts || {})[sezon], 10) || 0;
+  return Math.max(1, zImportu, ...zMetadanych, ...zObejrzanych); // bez danych o sezonie: tylko odcinek 1
+}
+
+const odcinkiWczesniejszychSezonow = (sezon) => Array.from({ length: Math.max(sezon - 1, 0) }, (_, i) => odcinkiDo(i + 1, dlugoscSezonu(i + 1))).flat();
+
+/**
+ * Czy zaznaczenie odcinka coś przeskakuje, czyli czy odcinek tuż przed nim jest nieobejrzany.
+ * Starsze braki nie liczą się: kto ogląda od trzeciego sezonu, nie jest pytany przy każdym odcinku.
+ */
+function przeskakujeOdcinki(sezon, odcinek) {
+  if (odcinek > 1) return !czyObejrzany(sezon, odcinek - 1);
+  return sezon > 1 && !czyObejrzany(sezon - 1, dlugoscSezonu(sezon - 1));
+}
+
 function renderSeasonEpisodes(shouldScroll = true) {
   const container = document.getElementById("m3-episodes-list");
   if (!container || !selectedShow) return;
@@ -1070,59 +1099,19 @@ function renderSeasonEpisodes(shouldScroll = true) {
         return;
       }
 
-      if (!isWatched) {
-        const hasPrevInSeason = (e > 1);
-        const hasPrevSeasons = (selectedSeason > 1);
-
-        if (hasPrevInSeason || hasPrevSeasons) {
-          askBatchConfirmation({
-            message: `Zaznaczyłeś odcinek ${e} (Sezon ${selectedSeason}). Jak chcesz oznaczyć postęp oglądania?`,
-            season: selectedSeason,
-            episode: e,
-            onAllSeasons: async () => {
-              const batchList = [];
-              const seasonCounts = selectedShow.season_ep_counts || {};
-              for (let s = 1; s < selectedSeason; s++) {
-                // Długość sezonu z najlepszego dostępnego źródła: metadane TMDb ->
-                // licznik odcinków z importu (season_ep_counts) -> najwyższy
-                // obejrzany odcinek. Sztywna "10" tworzyła fantomowe odcinki
-                // E9/E10 w sezonach 8-odcinkowych (psuło watched_count i postęp).
-                let seasonMax = 0;
-                Object.keys(currentShowMeta).forEach(key => {
-                  const parts = key.split("_");
-                  if (parseInt(parts[0], 10) === s) {
-                    const epN = parseInt(parts[1], 10);
-                    if (epN > seasonMax) seasonMax = epN;
-                  }
-                });
-                const imported = parseInt(seasonCounts[s], 10);
-                if (Number.isFinite(imported) && imported > seasonMax) seasonMax = imported;
-                (selectedShow.episodes_watched || []).forEach(ep => {
-                  if (ep.season === s && ep.episode > seasonMax) seasonMax = ep.episode;
-                });
-                if (seasonMax === 0) seasonMax = 1; // brak danych o sezonie — zaznacz tylko odcinek 1
-                for (let epN = 1; epN <= seasonMax; epN++) {
-                  batchList.push({ season: s, episode: epN });
-                }
-              }
-              for (let epN = 1; epN <= e; epN++) {
-                batchList.push({ season: selectedSeason, episode: epN });
-              }
-              await batchMarkEpisodes(selectedShow.uuid, batchList);
-            },
-            onThisSeason: async () => {
-              const batchList = [];
-              for (let epN = 1; epN <= e; epN++) {
-                batchList.push({ season: selectedSeason, episode: epN });
-              }
-              await batchMarkEpisodes(selectedShow.uuid, batchList);
-            },
-            onSingle: () => {
-              toggleEpisodeWatch(selectedSeason, e);
-            }
-          });
-          return;
-        }
+      if (!isWatched && przeskakujeOdcinki(selectedSeason, e)) {
+        const wTymSezonie = odcinkiDo(selectedSeason, e);
+        const wczesniejszeSezony = odcinkiWczesniejszychSezonow(selectedSeason);
+        askBatchConfirmation({
+          message: `Zaznaczyłeś odcinek ${e} (Sezon ${selectedSeason}). Jak chcesz oznaczyć postęp oglądania?`,
+          season: selectedSeason,
+          episode: e,
+          brakiWczesniej: wczesniejszeSezony.some(o => !czyObejrzany(o.season, o.episode)),
+          onAllSeasons: () => batchMarkEpisodes(selectedShow.uuid, [...wczesniejszeSezony, ...wTymSezonie]),
+          onThisSeason: () => batchMarkEpisodes(selectedShow.uuid, wTymSezonie),
+          onSingle: () => toggleEpisodeWatch(selectedSeason, e)
+        });
+        return;
       }
 
       toggleEpisodeWatch(selectedSeason, e);
@@ -1298,7 +1287,7 @@ async function batchMarkEpisodes(showUuid, episodesList) {
   }
 }
 
-function askBatchConfirmation({ message, season, episode, onAllSeasons, onThisSeason, onSingle }) {
+function askBatchConfirmation({ message, season, episode, brakiWczesniej, onAllSeasons, onThisSeason, onSingle }) {
   const modal = document.getElementById("m3-smart-batch-modal");
   if (!modal) return;
 
@@ -1314,7 +1303,7 @@ function askBatchConfirmation({ message, season, episode, onAllSeasons, onThisSe
   if (msgEl) msgEl.innerText = message;
 
   if (btnAllSeasons) {
-    if (season > 1) {
+    if (brakiWczesniej) {
       btnAllSeasons.style.display = "flex";
       if (textAllSeasons) textAllSeasons.innerText = `Wszystkie poprzednie sezony (1–${season - 1}) + Sezon ${season} (1–${episode})`;
     } else {
@@ -1325,7 +1314,7 @@ function askBatchConfirmation({ message, season, episode, onAllSeasons, onThisSe
   if (btnThisSeason) {
     if (episode > 1) {
       btnThisSeason.style.display = "flex";
-      if (textThisSeason) textThisSeason.innerText = season > 1 ? `Tylko w Sezonie ${season} (Odcinki 1–${episode})` : `Wszystkie poprzednie odcinki (1–${episode})`;
+      if (textThisSeason) textThisSeason.innerText = brakiWczesniej ? `Tylko w Sezonie ${season} (Odcinki 1–${episode})` : `Wszystkie poprzednie odcinki (1–${episode})`;
     } else {
       btnThisSeason.style.display = "none";
     }
