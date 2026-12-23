@@ -777,17 +777,44 @@ async function zmienFilm(uuid, zmiany, { komunikat, blad, moznaCofnac = false })
 
 // Seans zdjęty przed chwilą z „Obejrzane”: szybki powrót to cofnięcie pomyłki, a nie nowy seans.
 const CZAS_NA_POWROT_MS = 10 * 60 * 1000;
-const zdjeteSeanse = new Map();
+// W localStorage, żeby przetrwać odświeżenie strony. Tylko na tym urządzeniu: nie jedzie na Dysk.
+const KLUCZ_ZDJETYCH_SEANSOW = "cinelog_zdjete_seanse";
+
+/** @returns {Map<string, {ocena?: number|null, data?: string, czas: number}>} wpisy, na które jest jeszcze czas */
+function wczytajZdjeteSeanse() {
+  let zapis = null;
+  try {
+    zapis = JSON.parse(localStorage.getItem(KLUCZ_ZDJETYCH_SEANSOW) || "{}");
+  } catch (e) {
+    console.warn("Uszkodzony zapis zdjętych seansów, pomijam:", e);
+  }
+  return new Map(Object.entries(zapis || {}).filter(([, seans]) => seans && Date.now() - seans.czas < CZAS_NA_POWROT_MS));
+}
+
+function zapiszZdjeteSeanse(seanse) {
+  try {
+    if (seanse.size) localStorage.setItem(KLUCZ_ZDJETYCH_SEANSOW, JSON.stringify(Object.fromEntries(seanse)));
+    else localStorage.removeItem(KLUCZ_ZDJETYCH_SEANSOW);
+  } catch (e) {
+    // Pełna pamięć przeglądarki nie może zablokować samej zmiany statusu.
+    console.warn("Nie udało się zapamiętać zdjętego seansu:", e);
+  }
+}
 
 function zapamietajSeans(film) {
-  if (film.rating || film.watch_date) zdjeteSeanse.set(film.uuid, { ocena: film.rating, data: film.watch_date, czas: Date.now() });
+  if (!film.rating && !film.watch_date) return;
+  const seanse = wczytajZdjeteSeanse();
+  seanse.set(film.uuid, { ocena: film.rating, data: film.watch_date, czas: Date.now() });
+  zapiszZdjeteSeanse(seanse);
 }
 
 /** Oddaje zapamiętany seans tylko raz: po „Cofnij” kolejne „Obejrzane” oznacza już nowy seans. */
 function odbierzSeans(film) {
-  const seans = zdjeteSeanse.get(film.uuid);
-  zdjeteSeanse.delete(film.uuid);
-  return seans && Date.now() - seans.czas < CZAS_NA_POWROT_MS ? seans : null;
+  const seanse = wczytajZdjeteSeanse();
+  const seans = seanse.get(film.uuid) || null;
+  seanse.delete(film.uuid);
+  zapiszZdjeteSeanse(seanse);
+  return seans;
 }
 
 function opisSeansu({ ocena, data }) {

@@ -8,6 +8,7 @@ const PLANOWANY = { uuid: "m-2", title: "Planowany", status: "watchlist", rating
 async function otworz(page, tryb = "client") {
   const zapisy = [];
   await page.addInitScript(([filmy, t]) => {
+    if (localStorage.getItem("cinelog_database")) return; // odświeżenie strony zachowuje zmiany
     localStorage.setItem("cinelog_database", JSON.stringify({ updated_at: "2026-12-01T10:00:00.000Z", movies: filmy, shows: [] }));
     localStorage.setItem("cinelog_active_mode", t);
     if (t === "client") localStorage.setItem("cinelog_user_imported", "true");
@@ -117,12 +118,44 @@ test.describe("Cofnij po zmianie statusu i oceny filmu", () => {
     expect((await wBazie(page, "m-1")).watch_date > FILM.watch_date).toBe(true);
   });
 
+  test("powrót na „Obejrzane” przywraca ocenę i datę także po odświeżeniu strony", async ({ page }) => {
+    await otworz(page);
+    await karta(page, FILM.title).click();
+    await page.locator("#m3-detail-btn-watchlist").click();
+    await page.reload();
+    expect(await wBazie(page, "m-1")).toMatchObject({ status: "watchlist", rating: null });
+
+    await karta(page, FILM.title).click();
+    await page.locator("#m3-detail-btn-watched").click();
+    expect(await wBazie(page, "m-1")).toEqual(FILM);
+    await expect(page.locator("#m3-detail-stars .m3-star.active")).toHaveCount(3);
+
+    // Zapamiętany seans jest jednorazowy, także po kolejnym odświeżeniu.
+    await cofnij(page).click();
+    await page.reload();
+    await karta(page, FILM.title).locator(".m3-status-btn").click();
+    expect((await wBazie(page, "m-1")).watch_date > FILM.watch_date).toBe(true);
+  });
+
+  test("uszkodzony zapis zapamiętanych seansów nie blokuje zmiany statusu", async ({ page }) => {
+    await otworz(page);
+    for (const zepsute of ["{nie-json", "null", "[]", '{"m-1":null}']) {
+      await page.evaluate((z) => localStorage.setItem("cinelog_zdjete_seanse", z), zepsute);
+      await karta(page, PLANOWANY.title).locator(".m3-status-btn").click();
+      expect((await wBazie(page, "m-2")).status).toBe("watched");
+      await cofnij(page).click();
+      expect((await wBazie(page, "m-2")).status).toBe("watchlist");
+    }
+  });
+
   test("po dłuższym czasie „Obejrzane” oznacza nowy seans, a nie powrót do starego", async ({ page }) => {
     await page.clock.setFixedTime(new Date(2026, 11, 23, 12, 0, 0));
     await otworz(page);
     await karta(page, FILM.title).click();
     await page.locator("#m3-detail-btn-watchlist").click();
     await page.clock.setFixedTime(new Date(2026, 11, 23, 12, 11, 0));
+    await page.reload();
+    await karta(page, FILM.title).click();
     await page.locator("#m3-detail-btn-watched").click();
     expect(await wBazie(page, "m-1")).toMatchObject({ status: "watched", rating: null, watch_date: "2026-12-23 12:11:00" });
   });
