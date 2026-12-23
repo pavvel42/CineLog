@@ -3517,6 +3517,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: max-content; /* bez tego left: 50% ściska komunikat do połowy ekranu */
   max-width: 90vw;
   text-align: center;
 }

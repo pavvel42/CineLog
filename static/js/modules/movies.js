@@ -445,12 +445,9 @@ function initMovieStatusButtons(movie, btnWatched, btnWatchlist, starsContainer)
 
   btnWatchlist.onclick = () => {
     if (movie.status !== "watchlist") {
-      updateMovieStatus(movie.uuid, "watchlist");
+      updateMovieStatus(movie.uuid, "watchlist", { wyczyscOcene: Boolean(movie.rating) });
       movie.status = "watchlist";
-      if (movie.rating) {
-        updateMovieRating(movie.uuid, null);
-        movie.rating = null;
-      }
+      movie.rating = null;
       openMovieDetail(movie);
       renderMovies();
       updateStats();
@@ -635,6 +632,7 @@ function renderMovieVodResults(vodData, refs) {
 }
 
 export async function openMovieDetail(movie) {
+  filmWArkuszu = movie;
   const badgesRow = renderMovieDetailHeader(movie);
   renderMovieDetailPoster(movie);
   initMovieFavoriteButton(movie);
@@ -714,85 +712,92 @@ async function toggleMovieFavorite(uuid, currentFav, widok = null) {
   }
 }
 
-async function updateMovieStatus(uuid, status) {
-  const payload = { status };
-  if (status === "watched") {
-    payload.watch_date = localTimestamp();
+/** Film pokazany w arkuszu szczegółów (arkusz jest jeden, zawartość się zmienia). */
+let filmWArkuszu = null;
+
+const znajdzFilm = (uuid) => state.movies.find(m => m.uuid === uuid || m.id === uuid || String(m.tmdb_id) === String(uuid));
+
+/** Wpisuje pola do wpisu biblioteki; `undefined` oznacza, że wpis tego pola nie miał. */
+function ustawPola(film, pola) {
+  for (const [pole, wartosc] of Object.entries(pola)) {
+    if (wartosc === undefined) delete film[pole];
+    else film[pole] = wartosc;
   }
-  const found = state.movies.find(m => m.uuid === uuid || m.id === uuid || String(m.tmdb_id) === String(uuid));
-  // Poprzedni stan do ewentualnego cofnięcia przy błędzie zapisu.
-  const prevStatus = found ? found.status : null;
-  const prevWatchDate = found ? found.watch_date : null;
-  if (found) {
-    found.status = status;
-    // Data obejrzenia jest odświeżana przy KAŻDYM oznaczeniu jako obejrzany.
-    // Warunek "tylko gdy pusta" zostawiał stare daty z importu TVTime, więc film
-    // oznaczony dzisiaj nadal sortował się według daty sprzed lat.
-    if (status === "watched") {
-      found.watch_date = payload.watch_date;
-    }
-  }
-  renderMovies();
-  updateStats();
-  saveLocalDatabase();
-  showToastNotification(status === "watched" ? "Oznaczono jako obejrzane! 🎉" : "Przeniesiono do Do obejrzenia.");
+}
+
+/**
+ * Zmienia pola filmu: biblioteka w pamięci, zapis lokalny (i Dysk), serwer w trybie Flask.
+ * @param {string} uuid
+ * @param {object} zmiany nowe wartości pól
+ * @param {{komunikat: string, blad: string, moznaCofnac?: boolean}} opcje
+ *   moznaCofnac: komunikat dostaje przycisk „Cofnij”, który przywraca poprzednie wartości tych pól
+ */
+async function zmienFilm(uuid, zmiany, { komunikat, blad, moznaCofnac = false }) {
+  const film = znajdzFilm(uuid);
+  // Kopia sprzed zmiany: dla „Cofnij” i na wypadek, gdy serwer odrzuci zapis.
+  const poprzednie = film ? Object.fromEntries(Object.keys(zmiany).map(pole => [pole, film[pole]])) : null;
+  const zastosuj = (pola) => {
+    if (film) ustawPola(film, pola);
+    renderMovies();
+    updateStats();
+    saveLocalDatabase();
+  };
+  zastosuj(zmiany);
+  showToastNotification(komunikat, "success", moznaCofnac && poprzednie ? {
+    etykieta: "Cofnij",
+    wykonaj: () => {
+      zmienFilm(uuid, poprzednie, { komunikat: "Cofnięto zmianę.", blad });
+      const arkusz = document.getElementById("m3-sheet-movie-detail");
+      const aktualny = znajdzFilm(uuid);
+      if (aktualny && filmWArkuszu?.uuid === aktualny.uuid && arkusz?.classList.contains("active")) openMovieDetail(aktualny);
+    },
+  } : null);
 
   if (window.location.protocol !== "file:" && !window.location.hostname.includes("github.io")) {
     try {
       await apiFetch(`/api/movies/${encodeURIComponent(uuid)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(zmiany, (_, wartosc) => (wartosc === undefined ? null : wartosc))
       });
     } catch (e) {
       if (getActiveEnvMode() === "flask") {
         // Backend istnieje, a zapisu nie przyjął: cofamy optymistyczną zmianę.
-        if (found) {
-          found.status = prevStatus;
-          found.watch_date = prevWatchDate;
-        }
-        renderMovies();
-        updateStats();
-        saveLocalDatabase();
-        showToastNotification("Nie udało się zapisać zmiany statusu na serwerze.", "error");
+        zastosuj(poprzednie || {});
+        showToastNotification(blad, "error");
       } else {
         // Tryb klienta / demo: zmiana zostaje lokalnie.
-        console.warn("Zapis statusu filmu nieudany (sieć):", e);
+        console.warn("Zapis filmu nieudany (sieć):", e);
       }
     }
   }
 }
 
-async function updateMovieRating(uuid, rating) {
-  const found = state.movies.find(m => m.uuid === uuid || m.id === uuid || String(m.tmdb_id) === String(uuid));
-  const prevRating = found ? found.rating : null;
-  if (found) found.rating = rating;
-  renderMovies();
-  updateStats();
-  saveLocalDatabase();
-  showToastNotification(rating ? `Oceniono na ${rating}★` : "Usunięto ocenę.");
+/**
+ * @param {string} uuid
+ * @param {"watched"|"watchlist"} status
+ * @param {{wyczyscOcene?: boolean}} [opcje]
+ */
+function updateMovieStatus(uuid, status, { wyczyscOcene = false } = {}) {
+  const zmiany = { status };
+  // Data obejrzenia jest odświeżana przy KAŻDYM oznaczeniu jako obejrzany.
+  // Warunek "tylko gdy pusta" zostawiał stare daty z importu TVTime, więc film
+  // oznaczony dzisiaj nadal sortował się według daty sprzed lat.
+  if (status === "watched") zmiany.watch_date = localTimestamp();
+  if (wyczyscOcene) zmiany.rating = null;
+  return zmienFilm(uuid, zmiany, {
+    komunikat: status === "watched" ? "Oznaczono jako obejrzane! 🎉" : "Przeniesiono na listę „Do obejrzenia”.",
+    blad: "Nie udało się zapisać zmiany statusu na serwerze.",
+    moznaCofnac: true,
+  });
+}
 
-  if (window.location.protocol !== "file:" && !window.location.hostname.includes("github.io")) {
-    try {
-      await apiFetch(`/api/movies/${encodeURIComponent(uuid)}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating })
-      });
-    } catch (e) {
-      if (getActiveEnvMode() === "flask") {
-        // Backend istnieje, a zapisu nie przyjął: cofamy optymistyczną zmianę.
-        if (found) found.rating = prevRating;
-        renderMovies();
-        updateStats();
-        saveLocalDatabase();
-        showToastNotification("Nie udało się zapisać oceny na serwerze.", "error");
-      } else {
-        // Tryb klienta / demo: zmiana zostaje lokalnie.
-        console.warn("Zapis oceny filmu nieudany (sieć):", e);
-      }
-    }
-  }
+function updateMovieRating(uuid, rating) {
+  return zmienFilm(uuid, { rating }, {
+    komunikat: rating ? `Oceniono na ${rating}★` : "Usunięto ocenę.",
+    blad: "Nie udało się zapisać oceny na serwerze.",
+    moznaCofnac: Boolean(znajdzFilm(uuid)?.rating), // pierwsza ocena niczego nie nadpisuje
+  });
 }
 
 async function deleteMovie(itemOrUuid) {
