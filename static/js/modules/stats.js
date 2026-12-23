@@ -2,7 +2,7 @@
 // CineLog - Analytics & Statistics Module
 // ==========================================================================
 
-import { state, formatWatchTimeMinutes, getGradientForTitle, saveLocalDatabase, generateUUID, normalizeTitleForLibrary, escapeHtml, safeUrl } from './state.js';
+import { state, formatWatchTimeMinutes, getGradientForTitle, saveLocalDatabase, generateUUID, normalizeTitleForLibrary, escapeHtml, safeUrl, odmien, ileFilmow } from './state.js';
 import { showToastNotification } from './ui.js';
 import { openMovieDetail, renderMovies } from './movies.js';
 import { TOP_DIRECTORS_CATALOG } from './directors_data.js';
@@ -64,20 +64,56 @@ export function updateStats() {
   }
 }
 
+// TMDb ma osobne listy gatunków dla filmów i seriali, a OMDb podaje angielskie nazwy.
+// Bez wspólnych nazw „Sci-Fi” i „Sci-Fi & Fantasy” dzieliły się na dwa wycinki wykresu.
+const WSPOLNE_GATUNKI = {
+  "akcja i przygoda": ["Akcja", "Przygodowy"],
+  "action & adventure": ["Akcja", "Przygodowy"],
+  "sci-fi & fantasy": ["Sci-Fi", "Fantasy"],
+  "war & politics": ["Wojenny"],
+  "film tv": [],
+  "tv movie": [],
+  "serial": [],
+  "film": [],
+  "kids": ["Familijny"],
+  "family": ["Familijny"],
+  "action": ["Akcja"],
+  "adventure": ["Przygodowy"],
+  "animation": ["Animacja"],
+  "comedy": ["Komedia"],
+  "crime": ["Kryminał"],
+  "documentary": ["Dokumentalny"],
+  "drama": ["Dramat"],
+  "history": ["Historyczny"],
+  "music": ["Muzyczny"],
+  "musical": ["Muzyczny"],
+  "mystery": ["Tajemnica"],
+  "romance": ["Romans"],
+  "science fiction": ["Sci-Fi"],
+  "war": ["Wojenny"]
+};
+
 function pushGenreCounts(item, genreCountMap) {
   const gList = item.genres || (item.genre ? item.genre.split(",") : []);
-  gList.forEach(g => {
-    const cleanG = (typeof g === "string" ? g : (g.name || "")).trim();
-    if (cleanG) genreCountMap[cleanG] = (genreCountMap[cleanG] || 0) + 1;
-  });
+  const nazwy = new Set(gList.flatMap(g => {
+    const nazwa = (typeof g === "string" ? g : (g.name || "")).trim();
+    return nazwa ? WSPOLNE_GATUNKI[nazwa.toLowerCase()] || [nazwa] : [];
+  }));
+  nazwy.forEach(nazwa => { genreCountMap[nazwa] = (genreCountMap[nazwa] || 0) + 1; });
 }
 
 function pushYearFromDate(dateValue, yearlyMap) {
-  if (!dateValue) return;
-  const y = dateValue.split("-")[0].substring(0, 4);
-  if (y && y.length === 4 && parseInt(y) >= 1970 && parseInt(y) <= 2030) {
-    yearlyMap[y] = (yearlyMap[y] || 0) + 1;
-  }
+  const y = parseInt(String(dateValue || "").slice(0, 4), 10);
+  if (y >= 1970 && y <= new Date().getFullYear()) yearlyMap[y] = (yearlyMap[y] || 0) + 1;
+}
+
+// Aktywność to seanse: film z listy do obejrzenia nie jest seansem z roku swojej premiery.
+function pushMovieActivity(m, yearlyMap) {
+  if (m.status === "watched") pushYearFromDate(m.watch_date || m.created_at, yearlyMap);
+}
+
+function pushShowActivity(s, yearlyMap) {
+  (s.episodes_watched || []).forEach(ep => pushYearFromDate(ep.created_at || ep.date, yearlyMap));
 }
 
 function showEpisodeCount(s) {
@@ -126,7 +162,7 @@ function collectMovieStats() {
   state.movies.forEach(m => {
     if (m.rating && m.rating >= 1 && m.rating <= 5) stats.allRatings.push(m.rating);
     pushGenreCounts(m, stats.genreCountMap);
-    pushYearFromDate(m.watch_date || m.created_at || m.release_date || (m.year ? `${m.year}-01-01` : null), stats.yearlyMap);
+    pushMovieActivity(m, stats.yearlyMap);
   });
   return stats;
 }
@@ -150,11 +186,7 @@ function collectShowStats() {
     if (s.rating && s.rating >= 1 && s.rating <= 5) stats.allRatings.push(s.rating);
     pushGenreCounts(s, stats.genreCountMap);
 
-    if (s.episodes_watched && s.episodes_watched.length > 0) {
-      s.episodes_watched.forEach(ep => pushYearFromDate(ep.created_at || ep.date, stats.yearlyMap));
-    } else if (s.created_at || s.year) {
-      pushYearFromDate(s.created_at || `${s.year}-01-01`, stats.yearlyMap);
-    }
+    pushShowActivity(s, stats.yearlyMap);
   });
   return stats;
 }
@@ -179,14 +211,8 @@ function collectAllStats() {
     pushGenreCounts(it, stats.genreCountMap);
   });
 
-  state.movies.forEach(m => {
-    pushYearFromDate(m.watch_date || m.created_at || m.release_date || (m.year ? `${m.year}-01-01` : null), stats.yearlyMap);
-  });
-  state.shows.forEach(s => {
-    if (s.episodes_watched && s.episodes_watched.length > 0) {
-      s.episodes_watched.forEach(ep => pushYearFromDate(ep.created_at || ep.date, stats.yearlyMap));
-    }
-  });
+  state.movies.forEach(m => pushMovieActivity(m, stats.yearlyMap));
+  state.shows.forEach(s => pushShowActivity(s, stats.yearlyMap));
   return stats;
 }
 
@@ -360,18 +386,22 @@ function renderGenresChart(ctxGenres, genreCountMap, { isDark, textColor }) {
 }
 
 function renderYearlyChart(ctxYearly, yearlyMap, { textColor, textMutedColor, gridColor }) {
-  const years = Object.keys(yearlyMap).sort();
-  const yearlyCounts = years.map(y => yearlyMap[y]);
+  // Oś ma każdy rok od pierwszego seansu do dziś — pominięte lata zniekształcały wykres.
+  const biezacyRok = new Date().getFullYear();
+  const lata = Object.keys(yearlyMap).map(Number);
+  const pierwszyRok = lata.length ? Math.min(...lata) : biezacyRok - 4;
+  const years = Array.from({ length: biezacyRok - pierwszyRok + 1 }, (_, i) => String(pierwszyRok + i));
+  const yearlyCounts = years.map(y => yearlyMap[y] || 0);
 
   if (m3YearlyChart) m3YearlyChart.destroy();
   if (ctxYearly && window.Chart) {
     m3YearlyChart = new Chart(ctxYearly, {
       type: "line",
       data: {
-        labels: years.length > 0 ? years : ["2022", "2023", "2024", "2025", "2026"],
+        labels: years,
         datasets: [{
           label: "Liczba seansów",
-          data: yearlyCounts.length > 0 ? yearlyCounts : [0, 0, 0, 0, 0],
+          data: yearlyCounts,
           borderColor: themeColor("primary"),
           backgroundColor: `${themeColor("primary")}26`,
           fill: true,
@@ -440,6 +470,7 @@ function renderYearlyGoalCard() {
   }).length;
 
   const pct = Math.min(Math.round((watchedThisYear / savedGoal) * 100), 100);
+  const zostalo = Math.max(savedGoal - watchedThisYear, 0);
 
   container.innerHTML = `
     <div style="background: var(--md-sys-color-surface-container); border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-corner-xl); padding: 14px; display: flex; flex-direction: column; gap: 10px;">
@@ -461,7 +492,7 @@ function renderYearlyGoalCard() {
           ${watchedThisYear} <span style="font-size: 0.85rem; font-weight: 600; color: var(--md-sys-color-on-surface-variant);">/ ${savedGoal} filmów (${pct}%)</span>
         </div>
         <div style="font-size: 0.75rem; font-weight: 600; color: ${pct >= 100 ? 'var(--md-sys-color-success)' : 'var(--md-sys-color-primary)'};">
-          ${pct >= 100 ? '🎉 Cel osiągnięty!' : `Pozostało ${Math.max(savedGoal - watchedThisYear, 0)} filmów`}
+          ${pct >= 100 ? '🎉 Cel osiągnięty!' : `${odmien(zostalo, "Pozostał", "Pozostały", "Pozostało")} ${ileFilmow(zostalo)}`}
         </div>
       </div>
 
@@ -847,7 +878,9 @@ export function openAnalyticsModal() {
   const sheet = document.getElementById("m3-sheet-analytics");
   if (sheet) {
     sheet.classList.add("active");
-    setTimeout(() => initCharts(state.mode === "shows" ? "shows" : "movies"), 80);
+    // Zakres ustawiamy od razu: wybrany przed upływem 80 ms był nadpisywany przez opóźniony render.
+    currentAnalyticsScope = state.mode === "shows" ? "shows" : "movies";
+    setTimeout(() => initCharts(), 80);
   }
 }
 

@@ -184,3 +184,39 @@ def test_wybierz_zgodny_rok_z_pola_tytulu():
     trafienie = dopasowanie.wybierz_zgodny(wyniki, "Maniac (2018)", "")
 
     assert trafienie is not None and trafienie["id"] == 2
+
+
+STOWAWAY = [
+    {"id": 999205, "title": "Jacht", "original_title": "Stowaway", "release_date": "2022-08-31", "vote_count": 107},
+    {"id": 943065, "title": "Stowaway", "original_title": "Stowaway", "release_date": "2021-10-28", "vote_count": 0},
+    {"id": 559581, "title": "Pasażer nr 4", "original_title": "Stowaway", "release_date": "2021-06-24", "vote_count": 724},
+]
+
+
+def test_wybierz_zgodny_dokladny_rok_wygrywa_z_sasiednim_a_potem_liczba_glosow():
+    trafienie = dopasowanie.wybierz_zgodny(STOWAWAY, "Stowaway", "2021")
+
+    assert trafienie is not None and trafienie["id"] == 559581
+
+
+def test_wybierz_zgodny_odrzuca_zaslepke_bez_daty_gdy_znamy_rok():
+    zaslepka = {"id": 1453831, "title": "Wróg", "original_title": "Wróg", "release_date": "", "vote_count": 0}
+    wlasciwy = {"id": 181886, "title": "Wróg", "original_title": "Enemy", "release_date": "2014-03-14", "vote_count": 6604}
+
+    trafienie = dopasowanie.wybierz_zgodny([zaslepka, wlasciwy], "Wróg", "2014")
+
+    assert trafienie is not None and trafienie["id"] == 181886
+    assert dopasowanie.wybierz_zgodny([zaslepka], "Wróg", "2014") is None
+    assert dopasowanie.wybierz_zgodny([zaslepka], "Wróg", "") == zaslepka
+
+
+def test_wybierz_zgodny_znany_film_wygrywa_z_nieznanym_imiennikiem_z_dokladnego_roku():
+    """„Coco” Pixara weszło do kin w Polsce rok po premierze w TMDb."""
+    wyniki = [
+        {"id": 1298185, "title": "COCO", "original_title": "COCO", "release_date": "2018-06-04", "vote_count": 0},
+        {"id": 354912, "title": "Coco", "original_title": "Coco", "release_date": "2017-10-27", "vote_count": 21408},
+    ]
+
+    trafienie = dopasowanie.wybierz_zgodny(wyniki, "Coco", "2018")
+
+    assert trafienie is not None and trafienie["id"] == 354912

@@ -179,6 +179,17 @@ test.describe("Material 3 Expressive", () => {
     });
   }
 
+  for (const szerokosc of [360, 412]) {
+    test(`„Dla Ciebie”: etykiety filtrów propozycji nie są ucięte (${szerokosc})`, async ({ page }) => {
+      await otworz(page, { szerokosc });
+      await page.locator('.m3-bottom-nav-item[data-tab="recommendations"]').click();
+      await expect(page.locator("#m3-rec-filter-all")).toBeVisible();
+      const uciete = await page.evaluate(() => [...document.querySelectorAll("[data-rec-filter]")]
+        .filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.innerText.trim()));
+      expect(uciete).toEqual([]);
+    });
+  }
+
   test("„Wyczyść” pojawia się dopiero po wpisaniu tekstu i działa", async ({ page }) => {
     await otworz(page);
     await expect(page.locator("#m3-search-clear")).toBeHidden();

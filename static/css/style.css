@@ -833,6 +833,33 @@ body {
   display: none;
 }
 
+/* W przewijanym pasku chip ma szerokość etykiety, nie paska. */
+.m3-vod-filter-bar > .m3-chip,
+.m3-rec-filter-row > .m3-chip {
+  flex-shrink: 0;
+  max-width: none;
+}
+
+.m3-rec-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+@media (max-width: 599px) {
+  .m3-rec-filter-row {
+    flex-wrap: wrap;
+  }
+
+  .m3-rec-filter-row > .m3-vod-filter-bar {
+    flex-basis: 100%;
+  }
+}
+
 .m3-vod-chip {
   display: inline-flex;
   align-items: center;

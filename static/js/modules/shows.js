@@ -2,7 +2,7 @@
 // CineLog - TV Shows Management & Episode Tracker Module
 // ==========================================================================
 
-import { state, getActiveEnvMode, tmdbIdOf, getGradientForTitle, saveLocalDatabase, syncWindowAliases, escapeHtml, safeUrl, renderListInChunks, apiFetch, isRealDetail, generateUUID, recalculateShowProgress, localTimestamp, wybierzTrafienieWTmdb, pozycjaDoUsuniecia, oznaczUsuniecie, trybBazyWPamieci, bibliotekaNaSerwerze } from './state.js';
+import { state, getActiveEnvMode, tmdbIdOf, getGradientForTitle, saveLocalDatabase, syncWindowAliases, escapeHtml, safeUrl, renderListInChunks, apiFetch, isRealDetail, generateUUID, recalculateShowProgress, localTimestamp, wybierzTrafienieWTmdb, pozycjaDoUsuniecia, oznaczUsuniecie, trybBazyWPamieci, bibliotekaNaSerwerze, ileOdcinkow } from './state.js';
 import { showToastNotification, showM3ConfirmDialog } from './ui.js';
 import { updateStats } from './stats.js';
 import { getWatchProvidersForTitle, matchVodFilter, ensureVodDataForVisible, getUserLanguage, getCountryDisplayName } from './vod.js';
@@ -233,7 +233,7 @@ export async function openEpisodeTracker(show) {
   sezonyWNumeracjiBiblioteki.clear();
 
   document.getElementById("m3-ep-show-title").innerText = show.title;
-  const progressText = show.latest_progress ? `Postęp: ${show.latest_progress} (${show.watched_count || 0} odcinków)` : "Brak obejrzanych odcinków";
+  const progressText = show.latest_progress ? `Postęp: ${show.latest_progress} (${ileOdcinkow(show.watched_count || 0)})` : "Brak obejrzanych odcinków";
   document.getElementById("m3-ep-show-meta").innerText = progressText;
 
   renderTrackerHeader(show);
@@ -1178,7 +1178,7 @@ function refreshTrackerAfterEpisodeUpdate(updated) {
   const idx = state.shows.findIndex(s => s.uuid === updated.uuid);
   if (idx !== -1) state.shows[idx] = updated;
 
-  const progressText = updated.latest_progress ? `Postęp: ${updated.latest_progress} (${updated.watched_count} odcinków)` : "Brak obejrzanych odcinków";
+  const progressText = updated.latest_progress ? `Postęp: ${updated.latest_progress} (${ileOdcinkow(updated.watched_count)})` : "Brak obejrzanych odcinków";
   const metaEl = document.getElementById("m3-ep-show-meta");
   if (metaEl) metaEl.innerText = progressText;
 

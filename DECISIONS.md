@@ -107,3 +107,17 @@ Decyzje sprzed założenia rejestru opisują wiadomości commitów (`git log`).
   (wymagałby przepisania komponentów na web components).
 - **Dlaczego:** kolor przewodni nie zmieniał powierzchni, a kontrolki miały różne wysokości i ucięte etykiety.
 - **Źródło:** `e2e/m3-expressive.spec.js`, m3.material.io.
+
+## 2026-12-23 — Dopasowanie do TMDb: najpierw identyfikator, potem dokładny rok, na końcu głosy
+- **Wybrano:** ta sama reguła w `services/dopasowanie.py`, `wybierzTrafienieWTmdb` i `scripts/napraw_biblioteke.py`:
+  dokładny rok wygrywa z sąsiednim, przy równych latach decyduje liczba głosów, a kandydat bez daty odpada, gdy
+  wpis ma rok. Przy filmie z co najmniej 1000 głosów pomijani są imiennicy, którzy mają ich mniej niż 10.
+- **Wybrano:** skrypt naprawy ustala seriale po `show_id` (identyfikator TVDB z eksportu TVTime), pyta TMDb także
+  po angielsku i przyjmuje ręczne wskazania `--wskaz UUID=TMDB_ID`.
+- **Odrzucono:** pierwszy zgodny wynik z listy TMDb oraz rozpoznawanie serialu po liczbie obejrzanych odcinków
+  (TVDB i TMDb inaczej dzielą sezony).
+- **Dlaczego:** „Stowaway” (2021) dostawał film z 2022 r., „Wróg” (2014) pustą zaślepkę zamiast „Enemy”, a „Marco
+  Polo” z 2014 r. serial z 1982. Sam dokładny rok też nie wystarcza: „Coco” Pixara przegrywało z nieznanym imiennikiem.
+- **Zastępuje:** wpis z 2026-12-22 w części o serialach krótszych niż historia — odrzucenie działa tylko bez `show_id`.
+- **Źródło:** `tests/test_dopasowanie_zrodel.py`, `tests/test_napraw_biblioteke.py`, `e2e/tmdb-dopasowanie.spec.js`,
+  naprawa kopii biblioteki (969 pozycji).

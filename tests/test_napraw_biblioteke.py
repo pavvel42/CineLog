@@ -422,3 +422,142 @@ def test_obsluguje_dopisek_po_w_tytule(naprawa):
 
     assert str(wpis["tmdb_id"]) == "293808"
     assert not [z for z in zmiany if z["pole"] == "tmdb_id"]
+
+
+# --- przypadki z prawdziwej biblioteki -------------------------------------
+
+
+def test_dopasuje_tytul_w_innym_alfabecie(naprawa):
+    wyniki = [
+        {"id": 842675, "title": "Wędrująca Ziemia 2", "original_title": "流浪地球2", "release_date": "2019-12-22"},
+        {"id": 535167, "title": "Wędrująca Ziemia", "original_title": "流浪地球", "release_date": "2019-02-05"},
+    ]
+    trafienie = naprawa.wybierz_trafienie_tmdb(wyniki, "流浪地球", "2019")
+    assert trafienie and trafienie["id"] == 535167
+
+
+def test_bez_roku_wybierze_wersje_zdecydowanie_najbardziej_znana(naprawa):
+    wyniki = [
+        {"id": 9320, "title": "The Avengers", "release_date": "1998-08-13", "vote_count": 830},
+        {"id": 24428, "title": "The Avengers", "release_date": "2012-04-25", "vote_count": 39762},
+    ]
+    trafienie = naprawa.wybierz_trafienie_tmdb(wyniki, "The Avengers", None)
+    assert trafienie and trafienie["id"] == 24428
+
+
+def test_bez_roku_nie_zgaduje_gdy_wersje_sa_podobnie_znane(naprawa):
+    wyniki = [
+        {"id": 1, "title": "Dune", "release_date": "1984-12-14", "vote_count": 3000},
+        {"id": 2, "title": "Dune", "release_date": "2021-09-15", "vote_count": 15544},
+    ]
+    assert naprawa.wybierz_trafienie_tmdb(wyniki, "Dune", None) is None
+
+
+def test_szuka_po_angielsku_gdy_polskie_wyniki_nie_pasuja(naprawa):
+    class Dwujezyczna(AtrapaTMDb):
+        def pobierz(self, path, params=None):
+            if path == "/search/movie":
+                tytul = "Clergy" if (params or {}).get("language") == "en-US" else "Kler"
+                return {"results": [{"id": 547491, "title": tytul, "original_title": "Kler", "release_date": "2018-09-28"}]}
+            return super().pobierz(path, params)
+
+    wpis = {"uuid": "f", "title": "Clergy", "release_date": "2018-09-19"}
+    naprawa.przetworz_wpis(wpis, "film", Dwujezyczna({("movie", "547491"): {"title": "Kler", "runtime": 133}}),
+                           naprawiaj=True, dokladaj=True)
+    assert (wpis["tmdb_id"], wpis["runtime"]) == ("547491", 133)
+
+
+MARCO_POLO = {
+    ("tv", "6479"): {"name": "Marco Polo", "first_air_date": "1982-12-05", "number_of_seasons": 1, "number_of_episodes": 8},
+    ("tv", "60699"): {"name": "Marco Polo", "first_air_date": "2014-12-12", "number_of_seasons": 2, "number_of_episodes": 20},
+    ("tv", "207158"): {"name": "Marco Polo", "first_air_date": "2007-03-19", "number_of_seasons": 1, "number_of_episodes": 2},
+}
+
+
+def _marco_polo_wpis():
+    return {"uuid": "mp", "title": "Marco Polo", "tmdb_id": "6479", "total_episodes": 8,
+            "episodes_watched": [{"season": s, "episode": e} for s in (1, 2) for e in range(1, 11)]}
+
+
+def test_identyfikator_tvdb_wskazuje_wlasciwy_serial(naprawa):
+    """„Marco Polo” z 1982 r. ma zgodny tytuł, ale TVTime zapisał identyfikator TVDB serialu z 2014 r."""
+    klient = AtrapaTMDb({**MARCO_POLO, ("find", "266091"): {"tv_results": [{"id": 60699}]}})
+    wpis = {**_marco_polo_wpis(), "show_id": "266091"}
+    naprawa.przetworz_wpis(wpis, "serial", klient, naprawiaj=True)
+    assert (wpis["tmdb_id"], wpis["total_episodes"]) == ("60699", 20)
+    assert len(wpis["episodes_watched"]) == 20
+
+
+@pytest.mark.parametrize("znalezione", [[], [{"id": 60699}, {"id": 207158}]])
+def test_bez_jednoznacznego_tvdb_dziala_dopasowanie_po_tytule(naprawa, znalezione):
+    klient = AtrapaTMDb({**MARCO_POLO, ("find", "266091"): {"tv_results": znalezione}})
+    wpis = {**_marco_polo_wpis(), "show_id": "266091"}
+    assert naprawa.przetworz_wpis(wpis, "serial", klient, naprawiaj=True) == []
+    assert wpis["tmdb_id"] == "6479"
+
+
+def test_wskazany_recznie_identyfikator_wygrywa_z_dopasowaniem(naprawa, tmp_path):
+    plik, wynik = tmp_path / "baza.json", tmp_path / "wynik.json"
+    plik.write_text(json.dumps({"movies": [
+        {"uuid": "a4", "title": "Avatar 4", "status": "watchlist", "release_date": "2026-12-18"},
+        {"uuid": "pm", "title": "पैड मैन", "status": "watched", "release_date": "2018-02-09", "rating": 4},
+    ], "shows": []}), encoding="utf-8")
+    klient = AtrapaTMDb({("movie", "216527"): {"title": "Avatar 4", "release_date": "2999-12-19"},
+                         ("movie", "447856"): {"title": "Pad Man", "release_date": "2018-02-10", "runtime": 140}},
+                        {("movie", "पैड मैन"): [{"id": 1, "title": "Coś innego"}]})
+    naprawa.uruchom(plik, klient, naprawiaj=True, plik_wyjscia=wynik, workers=1, z_filmami=True, lustro=None,
+                    dokladaj=True, wskazane={"a4": "216527", "pm": "447856"})
+    avatar, pad_man = json.loads(wynik.read_text(encoding="utf-8"))["movies"]
+    # film z listy do obejrzenia dostaje aktualną datę premiery, obejrzany zachowuje swoją
+    assert (avatar["tmdb_id"], avatar["release_date"]) == ("216527", "2999-12-19")
+    assert (pad_man["tmdb_id"], pad_man["runtime"], pad_man["release_date"], pad_man["rating"]) == ("447856", 140, "2018-02-09", 4)
+
+
+def test_wskazanie_nieznanego_wpisu_jest_bledem(naprawa, tmp_path):
+    plik = tmp_path / "baza.json"
+    plik.write_text(json.dumps({"movies": [], "shows": []}), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        naprawa.uruchom(plik, AtrapaTMDb(), naprawiaj=True, plik_wyjscia=None, workers=1, z_filmami=True,
+                        lustro=None, wskazane={"brak": "1"})
+
+
+def test_dokladny_rok_wygrywa_z_sasiednim(naprawa):
+    wyniki = [
+        {"id": 999205, "title": "Jacht", "original_title": "Stowaway", "release_date": "2022-08-31", "vote_count": 107},
+        {"id": 943065, "title": "Stowaway", "original_title": "Stowaway", "release_date": "2021-10-28", "vote_count": 0},
+        {"id": 559581, "title": "Pasażer nr 4", "original_title": "Stowaway", "release_date": "2021-06-24", "vote_count": 724},
+    ]
+    trafienie = naprawa.wybierz_trafienie_tmdb(wyniki, "Stowaway", "2021")
+    assert trafienie and trafienie["id"] == 559581
+
+
+def test_zaslepka_bez_daty_nie_pasuje_do_wpisu_z_rokiem(naprawa):
+    zaslepka = {"id": 1556497, "title": "Precious", "original_title": "Precious", "release_date": "", "vote_count": 0}
+    assert naprawa.wybierz_trafienie_tmdb([zaslepka], "Precious", "2009") is None
+
+
+def test_szuka_po_angielsku_gdy_polskie_trafienie_ma_sasiedni_rok(naprawa):
+    """„One Last Deal” (2019) to fiński „Tuntematon mestari”, widoczny pod tym tytułem tylko po angielsku."""
+    inny = {"id": 880882, "title": "One Last Deal", "original_title": "One Last Deal", "release_date": "2020-09-15"}
+
+    class Dwujezyczna(AtrapaTMDb):
+        def pobierz(self, path, params=None):
+            if path == "/search/movie":
+                tytul = "One Last Deal" if (params or {}).get("language") == "en-US" else "Ostatni układ"
+                return {"results": [inny, {"id": 478502, "title": tytul, "original_title": "Tuntematon mestari",
+                                           "release_date": "2019-01-04"}]}
+            return super().pobierz(path, params)
+
+    wpis = {"uuid": "old", "title": "One Last Deal", "release_date": "2019-01-04"}
+    naprawa.przetworz_wpis(wpis, "film", Dwujezyczna({("movie", "478502"): {"title": "Ostatni układ", "runtime": 95}}),
+                           naprawiaj=True, dokladaj=True)
+    assert wpis["tmdb_id"] == "478502"
+
+
+def test_znany_film_wygrywa_z_nieznanym_imiennikiem_z_dokladnego_roku(naprawa):
+    wyniki = [
+        {"id": 1298185, "title": "COCO", "original_title": "COCO", "release_date": "2018-06-04", "vote_count": 0},
+        {"id": 354912, "title": "Coco", "original_title": "Coco", "release_date": "2017-10-27", "vote_count": 21408},
+    ]
+    trafienie = naprawa.wybierz_trafienie_tmdb(wyniki, "Coco", "2018")
+    assert trafienie and trafienie["id"] == 354912

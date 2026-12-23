@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
 
   <!-- M3 Expressive Stylesheet with cache buster -->
-  <link rel="stylesheet" href="static/css/style.css?v=10.49">
+  <link rel="stylesheet" href="static/css/style.css?v=10.50">
 
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 
@@ -27,7 +27,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
-  <script src="static/js/theme_bootstrap.js?v=10.49"></script>
+  <script src="static/js/theme_bootstrap.js?v=10.50"></script>
 </head>
 <body>
   <div class="m3-layout">
@@ -445,29 +445,29 @@
         </div>
 
         <!-- 2. Streaming Filter Bar & Refresh Button -->
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--md-sys-color-outline-variant); padding-bottom: 12px; width: 100%;">
-          <div class="m3-vod-filter-bar no-scrollbar" style="display: flex; align-items: center; gap: 8px; overflow-x: auto; flex: 1; min-width: 0; padding-bottom: 2px;">
-            <button class="m3-chip active" id="m3-rec-filter-all" data-rec-filter="all" style="flex-shrink: 0;">Wszystkie propozycje</button>
-            <button class="m3-chip" id="m3-rec-filter-myvod" data-rec-filter="myvod" style="flex-shrink: 0;">⭐ Moje VOD</button>
-            <button class="m3-chip" id="m3-rec-filter-personalized" data-rec-filter="personalized" style="flex-shrink: 0;">✨ Dopasowane do biblioteki</button>
-            <button class="m3-chip" id="m3-rec-filter-popular" data-rec-filter="popular" style="flex-shrink: 0;">🔥 Popularne</button>
-            <button class="m3-chip" id="m3-rec-filter-trending" data-rec-filter="trending" style="flex-shrink: 0;">⚡ Trendy tygodnia</button>
-            <button class="m3-chip" id="m3-rec-filter-romcom" data-rec-filter="romcom" style="flex-shrink: 0;">❤️ Romantyczne</button>
-            <button class="m3-chip" id="m3-rec-filter-comedy" data-rec-filter="comedy" style="flex-shrink: 0;">😂 Komedie</button>
-            <button class="m3-chip" id="m3-rec-filter-crime" data-rec-filter="crime" style="flex-shrink: 0;">🕵️ Kryminały</button>
-            <button class="m3-chip" id="m3-rec-filter-thriller" data-rec-filter="thriller" style="flex-shrink: 0;">🔥 Thrillery</button>
-            <button class="m3-chip" id="m3-rec-filter-horror" data-rec-filter="horror" style="flex-shrink: 0;">😱 Horrory</button>
-            <button class="m3-chip" id="m3-rec-filter-scifi" data-rec-filter="scifi" style="flex-shrink: 0;">🚀 Sci-Fi & Fantasy</button>
-            <button class="m3-chip" id="m3-rec-filter-action" data-rec-filter="action" style="flex-shrink: 0;">💥 Akcja & Przygoda</button>
-            <button class="m3-chip" id="m3-rec-filter-animation" data-rec-filter="animation" style="flex-shrink: 0;">✨ Animacje</button>
-            <button class="m3-chip" id="m3-rec-filter-drama" data-rec-filter="drama" style="flex-shrink: 0;">🎭 Dramaty</button>
-            <button class="m3-chip" id="m3-rec-filter-classics" data-rec-filter="classics" style="flex-shrink: 0;">🏆 IMDb Top Arcydzieła</button>
-            <button class="m3-chip" id="m3-rec-filter-gems" data-rec-filter="gems" style="flex-shrink: 0;">💎 Ukryte perełki</button>
-            <button class="m3-chip" id="m3-rec-filter-vod-fresh" data-rec-filter="vod_fresh" style="flex-shrink: 0;">🚀 Nowości na VOD</button>
-            <button class="m3-chip" id="m3-rec-filter-movies" data-rec-filter="movies" style="flex-shrink: 0;">🎬 Tylko filmy</button>
-            <button class="m3-chip" id="m3-rec-filter-shows" data-rec-filter="shows" style="flex-shrink: 0;">📺 Tylko seriale</button>
+        <div class="m3-rec-filter-row">
+          <div class="m3-vod-filter-bar no-scrollbar">
+            <button class="m3-chip active" id="m3-rec-filter-all" data-rec-filter="all">Wszystkie propozycje</button>
+            <button class="m3-chip" id="m3-rec-filter-myvod" data-rec-filter="myvod">⭐ Moje VOD</button>
+            <button class="m3-chip" id="m3-rec-filter-personalized" data-rec-filter="personalized">✨ Dopasowane do biblioteki</button>
+            <button class="m3-chip" id="m3-rec-filter-popular" data-rec-filter="popular">🔥 Popularne</button>
+            <button class="m3-chip" id="m3-rec-filter-trending" data-rec-filter="trending">⚡ Trendy tygodnia</button>
+            <button class="m3-chip" id="m3-rec-filter-romcom" data-rec-filter="romcom">❤️ Romantyczne</button>
+            <button class="m3-chip" id="m3-rec-filter-comedy" data-rec-filter="comedy">😂 Komedie</button>
+            <button class="m3-chip" id="m3-rec-filter-crime" data-rec-filter="crime">🕵️ Kryminały</button>
+            <button class="m3-chip" id="m3-rec-filter-thriller" data-rec-filter="thriller">🔥 Thrillery</button>
+            <button class="m3-chip" id="m3-rec-filter-horror" data-rec-filter="horror">😱 Horrory</button>
+            <button class="m3-chip" id="m3-rec-filter-scifi" data-rec-filter="scifi">🚀 Sci-Fi & Fantasy</button>
+            <button class="m3-chip" id="m3-rec-filter-action" data-rec-filter="action">💥 Akcja & Przygoda</button>
+            <button class="m3-chip" id="m3-rec-filter-animation" data-rec-filter="animation">✨ Animacje</button>
+            <button class="m3-chip" id="m3-rec-filter-drama" data-rec-filter="drama">🎭 Dramaty</button>
+            <button class="m3-chip" id="m3-rec-filter-classics" data-rec-filter="classics">🏆 IMDb Top Arcydzieła</button>
+            <button class="m3-chip" id="m3-rec-filter-gems" data-rec-filter="gems">💎 Ukryte perełki</button>
+            <button class="m3-chip" id="m3-rec-filter-vod-fresh" data-rec-filter="vod_fresh">🚀 Nowości na VOD</button>
+            <button class="m3-chip" id="m3-rec-filter-movies" data-rec-filter="movies">🎬 Tylko filmy</button>
+            <button class="m3-chip" id="m3-rec-filter-shows" data-rec-filter="shows">📺 Tylko seriale</button>
           </div>
-          <button class="m3-chip" id="m3-rec-refresh-btn" style="flex-shrink: 0; white-space: nowrap;" title="Wygeneruj świeże rekomendacje">
+          <button class="m3-chip" id="m3-rec-refresh-btn" title="Wygeneruj świeże rekomendacje">
             <span class="material-symbols-rounded" style="font-size: 16px;">refresh</span> Odśwież propozycje
           </button>
         </div>
@@ -1833,10 +1833,10 @@
   </div>
 
   <script src="static/js/config.js?v=1.0"></script>
-  <script src="static/dist/drive_sync.min.js?v=10.49"></script>
-  <script src="static/dist/app.min.js?v=10.49" defer></script>
+  <script src="static/dist/drive_sync.min.js?v=10.50"></script>
+  <script src="static/dist/app.min.js?v=10.50" defer></script>
 
   <!-- Service Worker Registration for PWA -->
-  <script src="static/js/sw_register.js?v=10.49"></script>
+  <script src="static/js/sw_register.js?v=10.50"></script>
 </body>
 </html>

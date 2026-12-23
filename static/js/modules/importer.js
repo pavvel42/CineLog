@@ -2,7 +2,7 @@
 // CineLog - Universal Importer Module (Filmweb, Letterboxd, IMDb, JSON)
 // ==========================================================================
 
-import { state, saveLocalDatabase, generateUUID, markUserDatabaseCustom, escapeHtml, apiFetch, isRealDetail, localTimestamp, recalculateShowProgress, wybierzTrafienieWTmdb, getActiveEnvMode, normalizeTitleForLibrary, odwolajUsunieciaDla, trybBazyWPamieci } from './state.js';
+import { state, saveLocalDatabase, generateUUID, markUserDatabaseCustom, escapeHtml, apiFetch, isRealDetail, localTimestamp, recalculateShowProgress, wybierzTrafienieWTmdb, getActiveEnvMode, normalizeTitleForLibrary, odwolajUsunieciaDla, trybBazyWPamieci, ileFilmow, ilePozycji, ileSeriali } from './state.js';
 import { showToastNotification } from './ui.js';
 import { updateStats } from './stats.js';
 import { renderMovies } from './movies.js';
@@ -384,7 +384,7 @@ export function handleImportFile(file) {
         if (importedMovies.length > 0 || importedShows.length > 0) {
           zastapBiblioteke(importedMovies, importedShows)
             .then(() => {
-              showToastNotification(`🎉 Wczytano kopię CineLog: ${importedMovies.length} filmów i ${importedShows.length} seriali!`, "success");
+              showToastNotification(`🎉 Wczytano kopię CineLog: ${ileFilmow(importedMovies.length)} i ${ileSeriali(importedShows.length)}!`, "success");
               const sheetCloud = document.getElementById("m3-sheet-cloud-sync");
               if (sheetCloud) sheetCloud.classList.remove("active");
               closeImporterModal();
@@ -501,7 +501,7 @@ function renderImportPreview() {
   previewBox.style.display = "flex";
   if (btnStart) {
     const countToImport = parsedImportCandidates.filter(c => !c._isDuplicate).length;
-    btnStart.innerText = `Zastąp bibliotekę (${countToImport} pozycji)`;
+    btnStart.innerText = `Zastąp bibliotekę (${ilePozycji(countToImport)})`;
     btnStart.style.display = "flex";
   }
 }
@@ -718,7 +718,7 @@ async function finalizeBatchImport(movies, shows) {
     resetImporterUI();
     return;
   }
-  showToastNotification(`🎉 Sukces! Biblioteka zastąpiona importem: ${movies.length} filmów i ${shows.length} seriali.`, "success");
+  showToastNotification(`🎉 Sukces! Biblioteka zastąpiona importem: ${ileFilmow(movies.length)} i ${ileSeriali(shows.length)}.`, "success");
   closeImporterModal();
 }
 

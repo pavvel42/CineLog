@@ -302,10 +302,29 @@ export function normalizeTitleForLibrary(title) {
   return String(title)
     .replace(/\s*\(\d{4}\)/g, "")
     .toLowerCase()
-    .normalize("NFD")
+    .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]/g, "");
+    // Litery każdego alfabetu: przy samym a-z tytuły „기생충” i „옥자” były tym samym pustym napisem.
+    .replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 }
+
+/**
+ * Polska odmiana rzeczownika po liczbie: 1 film, 2 filmy, 5 filmów, 12 filmów, 22 filmy.
+ * @param {number} n
+ * @param {string} jeden
+ * @param {string} kilka
+ * @param {string} wiele
+ */
+export function odmien(n, jeden, kilka, wiele) {
+  if (n === 1) return jeden;
+  const reszta = n % 100;
+  return n % 10 >= 2 && n % 10 <= 4 && (reszta < 12 || reszta > 14) ? kilka : wiele;
+}
+
+export const ileFilmow = (n) => `${n} ${odmien(n, "film", "filmy", "filmów")}`;
+export const ileSeriali = (n) => `${n} ${odmien(n, "serial", "seriale", "seriali")}`;
+export const ileOdcinkow = (n) => `${n} ${odmien(n, "odcinek", "odcinki", "odcinków")}`;
+export const ilePozycji = (n) => `${n} ${odmien(n, "pozycja", "pozycje", "pozycji")}`;
 
 const idTmdbPozycji = (entry) =>
   (entry && entry.tmdb_id !== undefined && entry.tmdb_id !== null && entry.tmdb_id !== "") ? String(entry.tmdb_id) : null;
@@ -572,15 +591,20 @@ export function wybierzTrafienieWTmdb(wyniki, tytul, rok) {
       .filter(Boolean);
     if (!nazwy.includes(cel)) continue;
     const rokWyniku = parseInt(String(wynik.first_air_date || wynik.release_date || "").slice(0, 4), 10) || null;
-    // Rok znany po obu stronach musi się zgadzać; brak roku po którejkolwiek stronie
-    // nie dyskwalifikuje kandydata, ale nie pozwala też wybrać między kilkoma.
-    if (rokCelu && rokWyniku && Math.abs(rokWyniku - rokCelu) > 1) continue;
-    zgodne.push(wynik);
+    // Gdy znamy rok, kandydat musi mieć datę różną o najwyżej 1 rok. Pozycje bez daty to
+    // w TMDb zaślepki: „Wróg” (2014) trafiał w pusty wpis zamiast w „Enemy”.
+    if (rokCelu && (!rokWyniku || Math.abs(rokWyniku - rokCelu) > 1)) continue;
+    zgodne.push({ wynik, sasiedniRok: rokWyniku !== rokCelu, glosy: Number(wynik.vote_count) || 0 });
   }
 
   if (zgodne.length === 0) return null;
   if (zgodne.length > 1 && !rokCelu) return null;
-  return zgodne[0];
+  // Dokładny rok wygrywa z sąsiednim, a przy równych latach decyduje liczba głosów.
+  // Nieznany imiennik nie wygrywa jednak z filmem powszechnie znanym („Coco”: 0 i 21 tys. głosów).
+  const jestZnany = zgodne.some((z) => z.glosy >= 1000);
+  return zgodne
+    .filter((z) => !jestZnany || z.glosy >= 10)
+    .sort((a, b) => a.sasiedniRok - b.sasiedniRok || b.glosy - a.glosy)[0].wynik;
 }
 
 function getTitleVariants(itemOrTitle) {

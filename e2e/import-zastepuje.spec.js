@@ -102,6 +102,16 @@ test.describe("Import zastępuje bibliotekę — tryb klienta i demo", () => {
 test.describe("Import CSV — podgląd i skala ocen", () => {
   test.use({ serviceWorkers: "block" });
 
+  test("dwa filmy z tego samego roku z tytułami spoza łaciny to nie duplikat", async ({ page }, testInfo) => {
+    await page.route("**/api/**", (r) => r.abort());
+    await otworz(page, { tryb: "client", biblioteka: BIBLIOTEKA_PRZED });
+    const plik = zapiszPlik(testInfo, "koreanskie.csv", "Title,Year,Rating10\n기생충,2019,10\n극한직업,2019,8\n");
+
+    await page.setInputFiles("#m3-importer-file-input", plik);
+    await expect(page.locator("#m3-import-stat-total")).toHaveText("2");
+    await expect(page.locator("#m3-btn-start-import")).toContainText("(2 pozycje)");
+  });
+
   test("IMDb CSV: podgląd pokazuje pozycje, oceny 1–10 trafiają w skali 1–5", async ({ page }, testInfo) => {
     await page.route("**/api/**", (r) => r.abort());
     await otworz(page, { tryb: "client", biblioteka: BIBLIOTEKA_PRZED });
@@ -116,7 +126,7 @@ test.describe("Import CSV — podgląd i skala ocen", () => {
 
     await page.setInputFiles("#m3-importer-file-input", plik);
     await expect(page.locator("#m3-import-stat-total")).toHaveText("3");
-    await expect(page.locator("#m3-btn-start-import")).toContainText("Zastąp bibliotekę (3 pozycji)");
+    await expect(page.locator("#m3-btn-start-import")).toContainText("Zastąp bibliotekę (3 pozycje)");
     await page.locator("#m3-btn-start-import").click();
 
     await expect
@@ -184,7 +194,7 @@ test.describe("Import zastępuje bibliotekę — tryb serwera (czarna skrzynka)"
 
     await page.setInputFiles("#m3-importer-file-input", plik);
     await expect(page.locator("#m3-btn-start-import")).toBeVisible();
-    await expect(page.locator("#m3-btn-start-import")).toContainText("Zastąp bibliotekę (2 pozycji)");
+    await expect(page.locator("#m3-btn-start-import")).toContainText("Zastąp bibliotekę (2 pozycje)");
     await page.locator("#m3-btn-start-import").click();
 
     await expect

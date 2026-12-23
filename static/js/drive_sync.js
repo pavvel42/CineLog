@@ -495,7 +495,7 @@ class GoogleDriveSync {
       this.databaseFileId = fileId;
       this.lastSyncTime = new Date().toISOString();
       localStorage.setItem("gdrive_last_sync", this.lastSyncTime);
-      this.updateStatusUI("connected", "Baza pobrana z Google Drive");
+      this.updateStatusUI("connected", "Pobrano z Dysku Google");
       return payload;
     } catch (err) {
       console.error("Error downloading database from Drive:", err);
@@ -565,7 +565,7 @@ class GoogleDriveSync {
         wyczyscStanBazowy();
         this.lastSyncTime = new Date().toISOString();
         localStorage.setItem("gdrive_last_sync", this.lastSyncTime);
-        this.updateStatusUI("connected", "Zsynchronizowano z Google Drive");
+        this.updateStatusUI("connected", "Zsynchronizowano");
         return true;
       }
       console.warn(`Zapis bazy na Dysku nieudany: HTTP ${res.status}`);

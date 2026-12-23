@@ -5,9 +5,10 @@ trafności", a kod brał pierwszy z brzegu — przez co kontynuacja serialu dost
 opis i odcinki innej produkcji („Biuro" → chiński serial z 1995).
 
 Reguła jest lustrem `wybierzTrafienieWTmdb` z `static/js/modules/state.js`:
-przyjmujemy wyłącznie kandydata o zgodnym tytule (lub tytule oryginalnym), rok —
-gdy znany po obu stronach — nie może się różnić o więcej niż 1, a przy kilku
-kandydatach bez roku nie zgadujemy.
+przyjmujemy wyłącznie kandydata o zgodnym tytule (lub tytule oryginalnym). Gdy znamy
+rok, kandydat musi mieć datę różną o najwyżej 1 rok; dokładny rok wygrywa z sąsiednim,
+a przy równych latach decyduje liczba głosów. Nieznany imiennik nie wygrywa z filmem
+powszechnie znanym („Coco”: 0 i 21 tys. głosów). Przy kilku kandydatach bez roku nie zgadujemy.
 """
 
 from __future__ import annotations
@@ -42,6 +43,14 @@ def rok_wyniku(wynik: dict) -> str | None:
     return _rok_z_wartosci(wynik.get("first_air_date") or wynik.get("release_date"))
 
 
+def _bez_nieznanych_imiennikow(zgodne: list[dict]) -> list[dict]:
+    """Gdy wśród kandydatów jest film powszechnie znany, pomija pozycje prawie bez głosów."""
+    glosy = [int(w.get("vote_count") or 0) for w in zgodne]
+    if max(glosy) < 1000:
+        return zgodne
+    return [w for w, g in zip(zgodne, glosy) if g >= 10]
+
+
 def wybierz_zgodny(wyniki: list[dict] | None, tytul: object, rok: object = "",
                    tytul_oryginalny: object = None) -> dict | None:
     """Zwraca kandydata zgodnego z tytułem i rokiem albo None (lepiej nic niż cudze dane)."""
@@ -56,7 +65,7 @@ def wybierz_zgodny(wyniki: list[dict] | None, tytul: object, rok: object = "",
         if not isinstance(wynik, dict) or not (_tytuly(wynik) & cele):
             continue
         rokW = rok_wyniku(wynik)
-        if rok_celu and rokW and abs(int(rokW) - int(rok_celu)) > 1:
+        if rok_celu and (not rokW or abs(int(rokW) - int(rok_celu)) > 1):
             continue
         zgodne.append(wynik)
 
@@ -64,7 +73,8 @@ def wybierz_zgodny(wyniki: list[dict] | None, tytul: object, rok: object = "",
         return None
     if len(zgodne) > 1 and not rok_celu:
         return None  # dwie wersje o tym samym tytule i brak roku — nie zgadujemy
-    return zgodne[0]
+    return min(_bez_nieznanych_imiennikow(zgodne),
+               key=lambda w: (rok_wyniku(w) != rok_celu, -int(w.get("vote_count") or 0)))
 
 
 def wybierz_osobe(wyniki: list[dict] | None, nazwisko: object) -> dict | None:

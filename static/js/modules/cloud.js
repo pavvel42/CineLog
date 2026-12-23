@@ -2,7 +2,7 @@
 // CineLog - Google Drive Cloud Sync, Local Backup & AI Configuration Module
 // ==========================================================================
 
-import { state, saveLocalDatabase, markUserDatabaseCustom, syncWindowAliases, escapeHtml, zapiszKopieBazy, pobierzKopieBazy, przywrocKopieBazy, trybBazyWPamieci, pobierzUsuniete, zapiszUsuniete, odwolajUsunieciaDla, pobierzStanBazowy } from './state.js';
+import { state, saveLocalDatabase, markUserDatabaseCustom, syncWindowAliases, escapeHtml, zapiszKopieBazy, pobierzKopieBazy, przywrocKopieBazy, trybBazyWPamieci, pobierzUsuniete, zapiszUsuniete, odwolajUsunieciaDla, pobierzStanBazowy, ileFilmow, ileSeriali } from './state.js';
 import { showToastNotification, showM3ConfirmDialog } from './ui.js';
 import { updateStats } from './stats.js';
 import { renderMovies } from './movies.js';
@@ -682,7 +682,7 @@ if (btnPull) {
           const sheet = document.getElementById("m3-sheet-cloud-sync");
           if (sheet) sheet.classList.remove("active");
 
-          showToastNotification(`Wczytano z Dysku Google: ${state.movies.length} filmów, ${state.shows.length} seriali! ✨`, "success");
+          showToastNotification(`Wczytano z Dysku Google: ${ileFilmow(state.movies.length)}, ${ileSeriali(state.shows.length)}! ✨`, "success");
           if (kopiaZapisana) {
             showToastNotification("Poprzednia biblioteka zapisana jako kopia (sekcja „Kopia i Import z pliku”).", "info");
           }
@@ -727,7 +727,7 @@ if (btnPush) {
             ustawieniaOk = false;
           }
           showToastNotification(
-            `Przesłano bibliotekę (${state.movies.length} filmów, ${state.shows.length} seriali)${ustawieniaOk ? " i ustawienia VOD" : ""} na Dysk Google! ☁️`,
+            `Przesłano bibliotekę (${ileFilmow(state.movies.length)}, ${ileSeriali(state.shows.length)})${ustawieniaOk ? " i ustawienia VOD" : ""} na Dysk Google! ☁️`,
             "success"
           );
           if (!ustawieniaOk) {
@@ -782,7 +782,7 @@ if (btnMerge) {
           const sheet = document.getElementById("m3-sheet-cloud-sync");
           if (sheet) sheet.classList.remove("active");
 
-          showToastNotification(`Pomyślnie scalono bazę! Stan: ${state.movies.length} filmów, ${state.shows.length} seriali. ✨`, "success");
+          showToastNotification(`Pomyślnie scalono bazę! Stan: ${ileFilmow(state.movies.length)}, ${ileSeriali(state.shows.length)}. ✨`, "success");
           if (kopiaZapisana) {
             showToastNotification("Poprzednia biblioteka zapisana jako kopia (sekcja „Kopia i Import z pliku”).", "info");
           }
@@ -843,7 +843,7 @@ function updateKopiaBazyHint() {
     return;
   }
   const kiedy = kopia.saved_at ? new Date(kopia.saved_at).toLocaleString("pl-PL") : "nieznana data";
-  hintRestoreBackup.textContent = `Kopia z ${kiedy} (${kopia.source || "operacja"}): ${(kopia.movies || []).length} filmów, ${(kopia.shows || []).length} seriali.`;
+  hintRestoreBackup.textContent = `Kopia z ${kiedy} (${kopia.source || "operacja"}): ${ileFilmow((kopia.movies || []).length)}, ${ileSeriali((kopia.shows || []).length)}.`;
 }
 
 if (btnRestoreBackup) {
@@ -857,7 +857,7 @@ if (btnRestoreBackup) {
     const kiedy = kopia.saved_at ? new Date(kopia.saved_at).toLocaleString("pl-PL") : "nieznana data";
     const confirmed = await showM3ConfirmDialog({
       title: "Przywrócić poprzednią bazę?",
-      message: `Kopia z <b>${kiedy}</b> (${kopia.source || "operacja"}) zawiera <b>${(kopia.movies || []).length} filmów</b> i <b>${(kopia.shows || []).length} seriali</b>.<br><br>Zastąpi ona obecną bibliotekę i przełączy aplikację na tryb klienta.`,
+      message: `Kopia z <b>${kiedy}</b> (${kopia.source || "operacja"}) zawiera <b>${ileFilmow((kopia.movies || []).length)}</b> i <b>${ileSeriali((kopia.shows || []).length)}</b>.<br><br>Zastąpi ona obecną bibliotekę i przełączy aplikację na tryb klienta.`,
       confirmText: "Przywróć kopię",
       cancelText: "Anuluj",
       icon: "restore",
@@ -878,7 +878,7 @@ if (btnRestoreBackup) {
     if (state.mode === "movies") renderMovies();
     else renderShows();
     updateKopiaBazyHint();
-    showToastNotification(`Przywrócono kopię: ${przywrocone.movies.length} filmów, ${przywrocone.shows.length} seriali${naDysku ? " (zapisano też na Dysku Google)" : ""}.`, "success");
+    showToastNotification(`Przywrócono kopię: ${ileFilmow(przywrocone.movies.length)}, ${ileSeriali(przywrocone.shows.length)}${naDysku ? " (zapisano też na Dysku Google)" : ""}.`, "success");
   });
 }
 
@@ -904,7 +904,7 @@ if (btnExportBackup) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    showToastNotification(`Pobrano kopię: ${state.movies.length} filmów i ${state.shows.length} seriali.`, "success");
+    showToastNotification(`Pobrano kopię: ${ileFilmow(state.movies.length)} i ${ileSeriali(state.shows.length)}.`, "success");
   });
 }
 

@@ -59,6 +59,32 @@ test.describe("Dopasowanie tytułu do TMDb", () => {
     await przygotuj(page);
     expect(await dopasuj(page, [PRAWDZIWY], "The Office", "2005")).toBe(2316);
   });
+
+  test("dokładny rok wygrywa z sąsiednim, a przy równym roku liczba głosów", async ({ page }) => {
+    await przygotuj(page);
+    const wyniki = [
+      { id: 999205, title: "Jacht", original_title: "Stowaway", release_date: "2022-08-31", vote_count: 107 },
+      { id: 943065, title: "Stowaway", original_title: "Stowaway", release_date: "2021-10-28", vote_count: 0 },
+      { id: 559581, title: "Pasażer nr 4", original_title: "Stowaway", release_date: "2021-06-24", vote_count: 724 },
+    ];
+    expect(await dopasuj(page, wyniki, "Stowaway", "2021")).toBe(559581);
+  });
+
+  test("znany film wygrywa z nieznanym imiennikiem z dokładnego roku", async ({ page }) => {
+    await przygotuj(page);
+    const wyniki = [
+      { id: 1298185, title: "COCO", original_title: "COCO", release_date: "2018-06-04", vote_count: 0 },
+      { id: 354912, title: "Coco", original_title: "Coco", release_date: "2017-10-27", vote_count: 21408 },
+    ];
+    expect(await dopasuj(page, wyniki, "Coco", "2018")).toBe(354912);
+  });
+
+  test("zaślepka bez daty nie pasuje do wpisu z rokiem", async ({ page }) => {
+    await przygotuj(page);
+    const zaslepka = { id: 1453831, title: "Wróg", original_title: "Wróg", release_date: "", vote_count: 0 };
+    expect(await dopasuj(page, [zaslepka], "Wróg", "2014")).toBeNull();
+    expect(await dopasuj(page, [zaslepka], "Wróg", "")).toBe(1453831);
+  });
 });
 
 test.describe("Import nie wpisuje identyfikatora z pierwszego wyniku", () => {

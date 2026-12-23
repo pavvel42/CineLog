@@ -180,27 +180,16 @@ export async function loadUpcomingData(forceRefresh = false) {
   renderUpcoming();
 }
 
-function getDayOfWeekPL(dateStr) {
-  if (!dateStr) return "";
-  try {
-    const d = new Date(dateStr + "T00:00:00");
-    const days = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"];
-    const months = ["Sty", "Lut", "Mar", "Kwi", "Maj", "Cze", "Lip", "Sie", "Wrz", "Paź", "Lis", "Gru"];
-    return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]}`;
-  } catch (e) {
-    return dateStr;
-  }
+const naDate = (dateStr) => new Date(`${dateStr}T00:00:00`);
+
+function dzienTygodnia(dateStr) {
+  const d = naDate(dateStr);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("pl-PL", { weekday: "long" });
 }
 
 function formatDatePL(dateStr) {
-  if (!dateStr) return "";
-  try {
-    const d = new Date(dateStr + "T00:00:00");
-    const months = ["Sty", "Lut", "Mar", "Kwi", "Maj", "Cze", "Lip", "Sie", "Wrz", "Paź", "Lis", "Gru"];
-    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-  } catch (e) {
-    return dateStr;
-  }
+  const d = naDate(dateStr);
+  return Number.isNaN(d.getTime()) ? String(dateStr) : d.toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" });
 }
 
 function renderUpcoming() {
@@ -250,13 +239,13 @@ function renderUpcoming() {
     if (it.days_left === 0) {
       countdownBadge = `<span class="m3-countdown-badge today"><span class="material-symbols-rounded" style="font-size: 14px;">local_fire_department</span> Premiera Dzisiaj!</span>`;
     } else if (it.days_left === 1) {
-      countdownBadge = `<span class="m3-countdown-badge urgent"><span class="material-symbols-rounded" style="font-size: 14px;">schedule</span> Jutro! (${escapeHtml(getDayOfWeekPL(it.release_date))})</span>`;
+      countdownBadge = `<span class="m3-countdown-badge urgent"><span class="material-symbols-rounded" style="font-size: 14px;">schedule</span> Jutro! (${escapeHtml(dzienTygodnia(it.release_date))})</span>`;
     } else if (it.days_left <= 7) {
-      countdownBadge = `<span class="m3-countdown-badge urgent"><span class="material-symbols-rounded" style="font-size: 14px;">hourglass_top</span> Za ${escapeHtml(it.days_left)} dni (${escapeHtml(getDayOfWeekPL(it.release_date))})</span>`;
+      countdownBadge = `<span class="m3-countdown-badge urgent"><span class="material-symbols-rounded" style="font-size: 14px;">hourglass_top</span> Za ${escapeHtml(it.days_left)} dni (${escapeHtml(dzienTygodnia(it.release_date))})</span>`;
     } else if (it.days_left < 9999) {
-      countdownBadge = `<span class="m3-countdown-badge normal"><span class="material-symbols-rounded" style="font-size: 14px;">calendar_month</span> Za ${escapeHtml(it.days_left)} dni • ${escapeHtml(formatDatePL(it.release_date))}</span>`;
+      countdownBadge = `<span class="m3-countdown-badge normal"><span class="material-symbols-rounded" style="font-size: 14px;">calendar_month</span> Za ${escapeHtml(it.days_left)} dni</span>`;
     } else {
-      countdownBadge = `<span class="m3-countdown-badge in-prod"><span class="material-symbols-rounded" style="font-size: 14px;">movie_filter</span> Kolejny sezon zapowiedziany</span>`;
+      countdownBadge = `<span class="m3-countdown-badge in-prod"><span class="material-symbols-rounded" style="font-size: 14px;">movie_filter</span> Bez daty</span>`;
     }
 
     const typeBadge = it.media_type === "tv"
@@ -278,7 +267,7 @@ function renderUpcoming() {
           <div>
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px;">
               ${typeBadge}
-              ${it.release_date ? `<span style="font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600;">${escapeHtml(it.release_date)}</span>` : ''}
+              ${it.release_date ? `<span style="font-size: 0.72rem; color: var(--md-sys-color-on-surface-variant); font-weight: 600; white-space: nowrap;">${escapeHtml(formatDatePL(it.release_date))}</span>` : ''}
             </div>
             <div class="m3-upcoming-title" title="${safeTitle}">${safeTitle}</div>
             <div class="m3-upcoming-subtitle">${escapeHtml(it.status_label || '')}</div>
@@ -309,7 +298,7 @@ function renderUpcoming() {
 
   html += createSection("W tym tygodniu (Odcinki na bieżąco & premiery)", "local_fire_department", thisWeek);
   html += createSection("W tym miesiącu", "calendar_view_month", thisMonth);
-  html += createSection("Wkrótce (Kolejne miesiące)", "hourglass_empty", future);
+  html += createSection("Później", "hourglass_empty", future);
   html += createSection("Zapowiedziane / W produkcji (Data do potwierdzenia)", "precision_manufacturing", inProd);
 
   contentEl.innerHTML = html;

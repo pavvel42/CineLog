@@ -38,6 +38,7 @@ import json
 import pathlib
 import re
 import sys
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -60,6 +61,10 @@ POLA_DOKLADANE = ("genre", "runtime")
 
 RODZAJE = {"serial": "tv", "film": "movie"}
 
+# Bez roku wybieramy wersję tylko wtedy, gdy jest powszechnie znana i wielokrotnie popularniejsza od reszty.
+MIN_GLOSOW = 1000
+PRZEWAGA_GLOSOW = 10
+
 
 def _wczytaj_konwerter() -> Any:
     """Reuse klienta TMDb z cache i normalizacji tytułów z konwertera TVTime."""
@@ -71,7 +76,12 @@ def _wczytaj_konwerter() -> Any:
 
 
 _KONWERTER = _wczytaj_konwerter()
-normalizuj = _KONWERTER.normalizuj_tytul
+
+
+def normalizuj(tytul: object) -> str:
+    """Klucz porównawczy tytułu; w odróżnieniu od konwertera zachowuje litery spoza łaciny („기생충”)."""
+    rozlozony = unicodedata.normalize("NFKD", str(tytul or "").lower())
+    return "".join(z for z in rozlozony if z.isalnum())
 
 
 # --- reguły dopasowania (identyczne jak w aplikacji) ------------------------
@@ -127,8 +137,9 @@ def wybierz_trafienie_tmdb(wyniki: list[dict] | None, tytul: object, rok: object
                            tytul_oryginalny: object = None) -> dict | None:
     """Dopasowanie wyniku wyszukiwania do wpisu — rozszerzenie ``wybierzTrafienieWTmdb`` z aplikacji.
 
-    Przyjmujemy wyłącznie kandydata o zgodnym tytule (lub tytule oryginalnym). Rok,
-    gdy znany po obu stronach, nie może się różnić o więcej niż 1. Gdy roku wpisu
+    Przyjmujemy wyłącznie kandydata o zgodnym tytule (lub tytule oryginalnym). Gdy znamy rok,
+    kandydat musi mieć datę różną o najwyżej 1 rok; dokładny rok wygrywa z sąsiednim, a przy
+    równych latach decyduje liczba głosów. Gdy roku wpisu
     nie znamy, a kandydatów jest kilku — nie zgadujemy (lepiej nie mieć danych niż mieć cudze).
 
     Ponad reguły aplikacji skrypt zna dwa sygnały z danych użytkownika: rok dopisany
@@ -147,7 +158,7 @@ def wybierz_trafienie_tmdb(wyniki: list[dict] | None, tytul: object, rok: object
         if not (tytuly_wyniku(wynik) & cele):
             continue
         rokW = rok_wyniku(wynik)
-        if rok_celu and rokW and abs(int(rokW) - int(rok_celu)) > 1:
+        if rok_celu and (not rokW or abs(int(rokW) - int(rok_celu)) > 1):
             continue
         zgodne.append(wynik)
 
@@ -161,8 +172,28 @@ def wybierz_trafienie_tmdb(wyniki: list[dict] | None, tytul: object, rok: object
             if len(po_kraju) == 1:
                 return po_kraju[0]
         if not rok_celu:
-            return None
-    return zgodne[0]
+            return _zdecydowanie_najbardziej_znany(zgodne)
+    return min(_bez_nieznanych_imiennikow(zgodne),
+               key=lambda w: (rok_wyniku(w) != rok_celu, -int(w.get("vote_count") or 0)))
+
+
+def _bez_nieznanych_imiennikow(zgodne: list[dict]) -> list[dict]:
+    """Gdy wśród kandydatów jest film powszechnie znany, pomija pozycje prawie bez głosów."""
+    glosy = [int(w.get("vote_count") or 0) for w in zgodne]
+    if max(glosy) < MIN_GLOSOW:
+        return zgodne
+    return [w for w, g in zip(zgodne, glosy) if g >= 10]
+
+
+def _zdecydowanie_najbardziej_znany(zgodne: list[dict]) -> dict | None:
+    """Rozstrzyga między wersjami o tym samym tytule, gdy wpis nie ma roku.
+
+    „The Avengers” ma w TMDb 39 tys. głosów (2012) i 830 (1998) — to nie jest zgadywanie.
+    „Dune” (2021 i 1984) różni się tylko kilkukrotnie, więc zostaje do ręcznego wskazania.
+    """
+    po_glosach = sorted(zgodne, key=lambda w: int(w.get("vote_count") or 0), reverse=True)
+    glosy = [int(w.get("vote_count") or 0) for w in po_glosach]
+    return po_glosach[0] if glosy[0] >= MIN_GLOSOW and glosy[0] >= PRZEWAGA_GLOSOW * glosy[1] else None
 
 
 # --- narzędzia na wpisach ---------------------------------------------------
@@ -258,8 +289,11 @@ def _metadane_z_tmdb(wpis: dict, szczegoly: dict, rodzaj: str, zmiany: list[dict
         _ustaw(wpis, "runtime", _czas_odcinka(szczegoly), zmiany,
                wymus=wymus, tytul=tytul, rodzaj=rodzaj, uuid=uuid, dokladaj=dokladaj)
     else:
-        _ustaw(wpis, "release_date", szczegoly.get("release_date"), zmiany,
-               wymus=False, tytul=tytul, rodzaj=rodzaj, uuid=uuid)
+        # Data przyszłej premiery filmu z listy to nie dane użytkownika, tylko zapowiedź, która się zmienia.
+        premiera = str(szczegoly.get("release_date") or "")
+        zapowiedz = wpis.get("status") == "watchlist" and premiera > datetime.date.today().isoformat()
+        _ustaw(wpis, "release_date", premiera, zmiany,
+               wymus=zapowiedz, tytul=tytul, rodzaj=rodzaj, uuid=uuid)
         _ustaw(wpis, "runtime", szczegoly.get("runtime") or None, zmiany,
                wymus=False, tytul=tytul, rodzaj=rodzaj, uuid=uuid, dokladaj=dokladaj)
 
@@ -305,18 +339,71 @@ def _miesci_historie(wpis: dict, szczegoly: dict) -> bool:
 # --- główna logika na wpisie ------------------------------------------------
 
 
-def _szukaj(klient: Any, sciezka: str, tytul: str) -> dict | None:
+def _szukaj(klient: Any, sciezka: str, tytul: str, jezyk: str = "pl-PL") -> dict | None:
     """Wyszukiwanie po oczyszczonym tytule; gdy pusto — ponowienie na tytule z danych."""
     zapytanie = tytul_do_dopasowania(tytul) or tytul
-    wyniki = klient.pobierz(f"/search/{sciezka}", {"query": zapytanie, "include_adult": "false", "language": "pl-PL"})
+    wyniki = klient.pobierz(f"/search/{sciezka}", {"query": zapytanie, "include_adult": "false", "language": jezyk})
     if isinstance(wyniki, dict) and wyniki.get("results"):
         return wyniki
     if zapytanie != tytul:
-        wyniki = klient.pobierz(f"/search/{sciezka}", {"query": tytul, "include_adult": "false", "language": "pl-PL"})
+        wyniki = klient.pobierz(f"/search/{sciezka}", {"query": tytul, "include_adult": "false", "language": jezyk})
     return wyniki
 
 
-def przetworz_wpis(wpis: dict, rodzaj: str, klient: Any, *, naprawiaj: bool, dokladaj: bool = False) -> list[dict]:
+def _znajdz(klient: Any, sciezka: str, tytul: str, rok: object,
+            tytul_oryginalny: object) -> tuple[dict | None, list[dict]]:
+    """Trafienie i wszyscy kandydaci. Po angielsku pyta, gdy polskie wyniki nie dają zgodnego roku.
+
+    Import z TVTime ma tytuły angielskie, a TMDb w pl-PL zwraca polskie („Clergy” → „Kler”).
+    """
+    kandydaci: list[dict] = []
+    trafienie: dict | None = None
+    for jezyk in ("pl-PL", "en-US"):
+        wyniki = _szukaj(klient, sciezka, tytul, jezyk)
+        nowe = (wyniki or {}).get("results") if isinstance(wyniki, dict) else None
+        kandydaci += [w for w in nowe or [] if isinstance(w, dict) and w not in kandydaci]
+        trafienie = wybierz_trafienie_tmdb(kandydaci, tytul, rok, tytul_oryginalny)
+        if trafienie and (not rok or rok_wyniku(trafienie) == rok_z_daty(rok)):
+            break
+    return trafienie, kandydaci
+
+
+def _id_z_tvdb(klient: Any, wpis: dict) -> str | None:
+    """Identyfikator TMDb serialu z eksportu TVTime: ``show_id`` to jego identyfikator w TVDB.
+
+    To pewniejsze niż tytuł i rok: „Marco Polo” ma w TMDb kilka seriali o tej samej nazwie.
+    """
+    tvdb = str(wpis.get("show_id") or "")
+    if not tvdb.isdigit() or tvdb == str(wpis.get("tmdb_id") or ""):
+        return None
+    wynik = klient.pobierz(f"/find/{tvdb}", {"external_source": "tvdb_id", "language": "pl-PL"})
+    seriale = wynik.get("tv_results") if isinstance(wynik, dict) else None
+    return str(seriale[0]["id"]) if isinstance(seriale, list) and len(seriale) == 1 else None
+
+
+def _zastosuj_pewny(wpis: dict, rodzaj: str, klient: Any, pewny: str, *, naprawiaj: bool,
+                    dokladaj: bool) -> list[dict] | None:
+    """Przypisuje identyfikator znany bez dopasowywania tytułu. None = TMDb nie zna tego identyfikatora."""
+    szczegoly = klient.pobierz(f"/{RODZAJE[rodzaj]}/{pewny}", {"language": "pl-PL"})
+    if not isinstance(szczegoly, dict):
+        return None
+    zmiany: list[dict] = []
+    obecne = str(wpis.get("tmdb_id") or "").strip()
+    if pewny != obecne:
+        zmiany.append({"uuid": str(wpis.get("uuid") or ""), "tytul": str(wpis.get("title") or ""), "rodzaj": rodzaj,
+                       "pole": "tmdb_id", "stare": obecne or None, "nowe": pewny})
+    if naprawiaj:
+        inna_produkcja = bool(obecne) and pewny != obecne
+        if pewny != obecne:
+            wpis["tmdb_id"] = pewny
+        if inna_produkcja and wpis.get("year"):
+            wpis["year"] = None  # rok pochodził z błędnie przypisanej produkcji
+        _metadane_z_tmdb(wpis, szczegoly, rodzaj, zmiany, wymus=inna_produkcja, dokladaj=dokladaj)
+    return zmiany
+
+
+def przetworz_wpis(wpis: dict, rodzaj: str, klient: Any, *, naprawiaj: bool, dokladaj: bool = False,
+                   wskazane: dict[str, str] | None = None) -> list[dict]:
     """Sprawdza jeden wpis; przy ``naprawiaj=True`` poprawia go w miejscu.
 
     Zwraca listę zmian (również planowanych, gdy ``naprawiaj=False``) — każda pozycja
@@ -328,6 +415,15 @@ def przetworz_wpis(wpis: dict, rodzaj: str, klient: Any, *, naprawiaj: bool, dok
     tytul = str(wpis.get("title") or "")
     rok = rok_z_daty(wpis.get("year") or wpis.get("release_date")) or rok_z_tytulu(tytul)
 
+    reczny = (wskazane or {}).get(uuid)
+    pewny = reczny or (_id_z_tvdb(klient, wpis) if rodzaj == "serial" else None)
+    if pewny:
+        wynik = _zastosuj_pewny(wpis, rodzaj, klient, pewny, naprawiaj=naprawiaj, dokladaj=dokladaj)
+        if wynik is not None:
+            return wynik
+        if reczny:
+            raise SystemExit(f"TMDb nie zna wskazanego identyfikatora {reczny} ({tytul}).")
+
     obecne = str(wpis.get("tmdb_id") or "").strip()
     szczegoly = klient.pobierz(f"/{sciezka}/{obecne}", {"language": "pl-PL"}) if obecne else None
     if obecne and isinstance(szczegoly, dict) and _identyfikator_zgodny(klient, sciezka, obecne, tytul, rok,
@@ -337,9 +433,7 @@ def przetworz_wpis(wpis: dict, rodzaj: str, klient: Any, *, naprawiaj: bool, dok
         return zmiany
 
     # identyfikator brak, nie znaleziony albo wskazuje inną produkcję — szukamy po tytule i roku
-    wyniki = _szukaj(klient, sciezka, tytul)
-    lista = (wyniki or {}).get("results") if isinstance(wyniki, dict) else None
-    trafienie = wybierz_trafienie_tmdb(lista, tytul, rok, wpis.get("original_title"))
+    trafienie, lista = _znajdz(klient, sciezka, tytul, rok, wpis.get("original_title"))
 
     if not trafienie:
         if obecne:
@@ -353,7 +447,7 @@ def przetworz_wpis(wpis: dict, rodzaj: str, klient: Any, *, naprawiaj: bool, dok
                 return zmiany
             podpowiedzi = ", ".join(
                 f"{w.get('name') or w.get('title')} ({rok_wyniku(w) or '?'}, id {w.get('id')})"
-                for w in (lista or [])[:3] if isinstance(w, dict)
+                for w in lista[:3]
             )
             zmiany.append({"uuid": uuid, "tytul": tytul, "rodzaj": rodzaj, "pole": "tmdb_id",
                            "stare": obecne, "nowe": None,
@@ -386,25 +480,27 @@ def przetworz_wpis(wpis: dict, rodzaj: str, klient: Any, *, naprawiaj: bool, dok
 
 
 def przetworz_sekcje(wpisy: list[dict], rodzaj: str, klient: Any, *, naprawiaj: bool,
-                     dokladaj: bool = False) -> list[dict]:
+                     dokladaj: bool = False, wskazane: dict[str, str] | None = None) -> list[dict]:
     """Przetwarza listę wpisów (sekwencyjnie) i zwraca wszystkie zmiany."""
     zmiany: list[dict] = []
     for wpis in wpisy:
         if isinstance(wpis, dict):
-            zmiany.extend(przetworz_wpis(wpis, rodzaj, klient, naprawiaj=naprawiaj, dokladaj=dokladaj))
+            zmiany.extend(przetworz_wpis(wpis, rodzaj, klient, naprawiaj=naprawiaj, dokladaj=dokladaj,
+                                         wskazane=wskazane))
     return zmiany
 
 
 def przetworz_sekcje_rownolegle(wpisy: list[dict], rodzaj: str, klient: Any, *, naprawiaj: bool,
-                                workers: int, dokladaj: bool = False) -> list[dict]:
+                                workers: int, dokladaj: bool = False,
+                                wskazane: dict[str, str] | None = None) -> list[dict]:
     """Jak ``przetworz_sekcje``, ale zapytania do TMDb idą równolegle."""
     if workers <= 1 or len(wpisy) < 2:
-        return przetworz_sekcje(wpisy, rodzaj, klient, naprawiaj=naprawiaj, dokladaj=dokladaj)
+        return przetworz_sekcje(wpisy, rodzaj, klient, naprawiaj=naprawiaj, dokladaj=dokladaj, wskazane=wskazane)
 
     def _jeden(wpis: object) -> list[dict]:
         if not isinstance(wpis, dict):
             return []
-        return przetworz_wpis(wpis, rodzaj, klient, naprawiaj=naprawiaj, dokladaj=dokladaj)
+        return przetworz_wpis(wpis, rodzaj, klient, naprawiaj=naprawiaj, dokladaj=dokladaj, wskazane=wskazane)
 
     zmiany: list[dict] = []
     with ThreadPoolExecutor(max_workers=workers) as pula:
@@ -482,7 +578,8 @@ def _statystyki(zmiany: list[dict], wpisy: dict[str, list[dict]]) -> dict:
 
 def uruchom(plik: pathlib.Path, klient: Any, *, naprawiaj: bool, plik_wyjscia: pathlib.Path | None,
             workers: int, z_filmami: bool, lustro: pathlib.Path | None,
-            rodzaj_pliku: str = "eksport", dokladaj: bool = False) -> dict:
+            rodzaj_pliku: str = "eksport", dokladaj: bool = False,
+            wskazane: dict[str, str] | None = None) -> dict:
     """Przetwarza plik biblioteki: eksport ({movies, shows}) albo listę wpisów serwera.
 
     ``rodzaj_pliku``: "eksport" | "serial" | "film" — dla plików serwera mówi,
@@ -496,14 +593,17 @@ def uruchom(plik: pathlib.Path, klient: Any, *, naprawiaj: bool, plik_wyjscia: p
         seriale = dane if rodzaj_pliku == "serial" else []
     if not z_filmami:
         filmy = []
+    nieznane = set(wskazane or {}) - {str(w.get("uuid")) for w in [*filmy, *seriale] if isinstance(w, dict)}
+    if nieznane:
+        raise SystemExit(f"--wskaz: w pliku nie ma wpisów o uuid {', '.join(sorted(nieznane))}")
 
     zmiany: list[dict] = []
     if seriale:
         zmiany += przetworz_sekcje_rownolegle(seriale, "serial", klient, naprawiaj=naprawiaj, workers=workers,
-                                               dokladaj=dokladaj)
+                                               dokladaj=dokladaj, wskazane=wskazane)
     if filmy:
         zmiany += przetworz_sekcje_rownolegle(filmy, "film", klient, naprawiaj=naprawiaj, workers=workers,
-                                               dokladaj=dokladaj)
+                                               dokladaj=dokladaj, wskazane=wskazane)
 
     raport = {
         "data": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -537,10 +637,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bez-filmow", action="store_true", help="pomiń filmy")
     parser.add_argument("--dokladaj", action="store_true",
                         help="dopisz gatunek i czas trwania także wpisom, które nie mają tych pól (tylko --plik)")
+    parser.add_argument("--wskaz", action="append", default=[], metavar="UUID=TMDB_ID",
+                        help="ręcznie przypisz identyfikator TMDb wpisowi (można powtarzać; tylko --plik)")
     parser.add_argument("--workers", type=int, default=6, help="równoległe zapytania do TMDb (domyślnie 6)")
     args = parser.parse_args(argv)
     if args.dokladaj and args.serwer:
         parser.error("--dokladaj działa tylko z --plik")
+    if args.wskaz and args.serwer:
+        parser.error("--wskaz działa tylko z --plik")
+    wskazane = dict(para.split("=", 1) for para in args.wskaz if "=" in para)
+    if len(wskazane) != len(args.wskaz) or not all(i.isdigit() for i in wskazane.values()):
+        parser.error("--wskaz wymaga postaci UUID=TMDB_ID, każdy uuid raz")
 
     klient = zbuduj_klienta()
     naprawiaj = not args.tylko_sprawdz
@@ -567,7 +674,7 @@ def main(argv: list[str] | None = None) -> int:
             wyjscie = args.wyjscie or wpis_plik.with_name(f"{wpis_plik.stem}-naprawione{wpis_plik.suffix}")
         raport = uruchom(wpis_plik, klient, naprawiaj=naprawiaj, plik_wyjscia=wyjscie,
                          workers=args.workers, z_filmami=not args.bez_filmow, lustro=None,
-                         dokladaj=args.dokladaj)
+                         dokladaj=args.dokladaj, wskazane=wskazane)
         raporty.append(raport)
 
     zapisz_cache(klient)
