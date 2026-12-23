@@ -47,6 +47,7 @@ class GoogleDriveSync {
     this.debounceTimer = null;
     // Automatyczna synchronizacja: callback podmieniający bibliotekę (main.js).
     this.zastosujBibliotekeZDysku = null;
+    this.prosbyOToken = 0;
     this.ostatniaSynchronizacja = 0;
     this.czekaNaGest = false;
   }
@@ -269,23 +270,28 @@ class GoogleDriveSync {
 
   /**
    * Token wygasł (żyje godzinę). Google pozwala go odnowić tylko w reakcji na gest
-   * użytkownika, więc czekamy na pierwsze dotknięcie i wtedy synchronizujemy.
+   * użytkownika, więc czekamy na pierwsze kliknięcie i wtedy synchronizujemy.
+   * Nie na pointerdown: okno Google otwarte w trakcie naciskania zabiera przeglądarce
+   * resztę kliknięcia i przycisk, w który trafił użytkownik, nic nie robi.
    */
   czekajNaGest() {
     this.updateStatusUI("expired");
     if (this.czekaNaGest) return;
     this.czekaNaGest = true;
     const wznow = () => {
-      document.removeEventListener("pointerdown", wznow, true);
-      document.removeEventListener("keydown", wznow, true);
-      this.czekaNaGest = false;
-      this.ensureValidToken().then((ok) => {
-        if (ok) this.autoSync();
-        else this.czekajNaGest();
-      });
+      document.removeEventListener("click", wznow, true);
+      const prosbyPrzedKliknieciem = this.prosbyOToken;
+      // Po obsłudze kliknięcia: mógł to być przycisk, który sam loguje albo rozłącza Dysk.
+      setTimeout(() => {
+        this.czekaNaGest = false;
+        if (this.prosbyOToken !== prosbyPrzedKliknieciem || !this.byloPolaczenie()) return;
+        this.ensureValidToken().then((ok) => {
+          if (ok) this.autoSync();
+          else this.czekajNaGest();
+        });
+      }, 0);
     };
-    document.addEventListener("pointerdown", wznow, true);
-    document.addEventListener("keydown", wznow, true);
+    document.addEventListener("click", wznow, true);
   }
 
   isAuthorized() {
@@ -318,6 +324,7 @@ class GoogleDriveSync {
           }
         };
         try {
+          this.prosbyOToken += 1;
           this.tokenClient.requestAccessToken({ prompt: "" });
         } catch (e) {
           resolve(false);
@@ -405,6 +412,7 @@ class GoogleDriveSync {
     }
 
     if (this.tokenClient) {
+      this.prosbyOToken += 1;
       this.tokenClient.requestAccessToken({ prompt: "consent" });
     }
   }

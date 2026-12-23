@@ -2,7 +2,7 @@
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
       navigator.serviceWorker
-        .register("sw.js?v=10.54")
+        .register("sw.js?v=10.55")
         .then(function (reg) {
           reg.update();
         })

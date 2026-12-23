@@ -240,4 +240,40 @@ test.describe("Automatyczna synchronizacja z Dyskiem Google", () => {
       await expect.poll(() => page.evaluate(() => localStorage.getItem("gdrive_pending_upload"))).toBeNull();
     });
   }
+
+  /** Jak prawdziwa przeglądarka: okno Google otwarte przed końcem kliknięcia zabiera resztę tego kliknięcia. */
+  const oknoGoogleZabieraKlikniecie = (page) => page.addInitScript(() => {
+    let prosbyNaStarcie = 0;
+    window.addEventListener("pointerdown", () => { prosbyNaStarcie = window.__prosbyOToken; }, true);
+    window.addEventListener("click", (e) => {
+      if (window.__prosbyOToken > prosbyNaStarcie) e.stopImmediatePropagation();
+    }, true);
+  });
+
+  test("pierwsze kliknięcie po wygaśnięciu tokenu działa i odnawia logowanie", async ({ page }) => {
+    const dysk = await atrapaDysku(page, { movies: [INCEPCJA, DIUNA], shows: [] });
+    await przegladarka(page, { movies: [INCEPCJA], tokenWazny: false });
+    await oknoGoogleZabieraKlikniecie(page);
+    await page.goto("/?mode=movies");
+    await expect(page.locator("#m3-movies-grid article.m3-card")).toHaveCount(1);
+
+    await page.locator("#m3-mode-shows").click();
+    await expect(page.locator("#m3-mode-shows")).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => dysk.pobrania).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.__prosbyOToken)).toBe(1);
+  });
+
+  test("przycisk logowania przy wygasłym tokenie otwiera jedno okno Google, nie dwa", async ({ page }) => {
+    const dysk = await atrapaDysku(page, { movies: [INCEPCJA], shows: [] });
+    await przegladarka(page, { movies: [INCEPCJA], tokenWazny: false });
+    await page.goto("/?mode=movies");
+    await expect(page.locator("#m3-movies-grid article.m3-card")).toHaveCount(1);
+
+    await page.evaluate(() => {
+      document.getElementById("m3-gdrive-client-id").value = `123456789012-${"a".repeat(32)}.apps.googleusercontent.com`;
+      document.getElementById("m3-btn-gdrive-connect").click();
+    });
+    await expect.poll(() => dysk.pobrania).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.__prosbyOToken)).toBe(1);
+  });
 });
