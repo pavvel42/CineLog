@@ -114,7 +114,10 @@ async function przegladarka(page, { movies, shows = [], tokenWazny = true, zmian
               callback: cfg.callback,
               requestAccessToken: () => {
                 window.__prosbyOToken += 1;
-                setTimeout(() => klient.callback({ access_token: "token-odnowiony", expires_in: 3600 }), 50);
+                setTimeout(() => {
+                  if (window.__zamykajOknoGoogle) cfg.error_callback({ type: "popup_closed" });
+                  else klient.callback({ access_token: "token-odnowiony", expires_in: 3600 });
+                }, 50);
               },
             };
             return klient;
@@ -275,5 +278,84 @@ test.describe("Automatyczna synchronizacja z Dyskiem Google", () => {
     });
     await expect.poll(() => dysk.pobrania).toBeGreaterThan(0);
     expect(await page.evaluate(() => window.__prosbyOToken)).toBe(1);
+  });
+
+  const kliknij = (page, id) => page.evaluate((i) => document.getElementById(i).click(), id);
+  const zamykajOknoGoogle = (page, tak) => page.evaluate((t) => { window.__zamykajOknoGoogle = t; }, tak);
+  const toast = (page) => page.locator("#m3-toast-notification");
+
+  test("zamknięte okno Google nie blokuje przycisku wysyłania", async ({ page }) => {
+    const dysk = await atrapaDysku(page, { movies: [INCEPCJA], shows: [] });
+    await przegladarka(page, { movies: [INCEPCJA], tokenWazny: false });
+    await page.goto("/?mode=movies");
+    await expect(page.locator("#m3-movies-grid article.m3-card")).toHaveCount(1);
+    await zamykajOknoGoogle(page, true);
+
+    const wyslij = page.locator("#m3-btn-gdrive-push");
+    const napis = await wyslij.textContent();
+    await kliknij(page, "m3-btn-gdrive-push");
+    await expect(toast(page)).toContainText("Zaloguj się ponownie");
+    await expect(wyslij).toBeEnabled();
+    await expect(wyslij).toHaveText(napis);
+    expect(dysk.wysylki).toHaveLength(0);
+
+    await zamykajOknoGoogle(page, false);
+    await kliknij(page, "m3-btn-gdrive-push");
+    await expect.poll(() => dysk.wysylki.length).toBe(1);
+  });
+
+  test("po zamknięciu okna Google kolejne kliknięcia go nie otwierają, a dotknięcie statusu Dysku tak", async ({ page }) => {
+    const dysk = await atrapaDysku(page, { movies: [INCEPCJA, DIUNA], shows: [] });
+    await przegladarka(page, { movies: [INCEPCJA], tokenWazny: false });
+    await page.goto("/?mode=movies");
+    await expect(page.locator("#m3-movies-grid article.m3-card")).toHaveCount(1);
+    await zamykajOknoGoogle(page, true);
+    const prosby = () => page.evaluate(() => window.__prosbyOToken);
+
+    await page.locator("#m3-mode-shows").click();
+    await expect(toast(page)).toContainText("zamknięte");
+    await page.locator("#m3-mode-movies").click();
+    await page.waitForTimeout(300);
+    expect(await prosby()).toBe(1);
+
+    await zamykajOknoGoogle(page, false);
+    await kliknij(page, "m3-btn-open-cloud-sync");
+    await expect.poll(() => dysk.pobrania).toBeGreaterThan(0);
+    expect(await prosby()).toBe(2);
+    await expect.poll(async () => (await tytulyNaLiscie(page)).length).toBe(2);
+  });
+
+  for (const [opis, odpowiedz, powod] of [
+    ["brak sieci", (r) => r.abort(), /internet/],
+    ["awaria Dysku", (r) => r.fulfill({ status: 503, body: "" }), /HTTP 503/],
+  ]) {
+    test(`nieudany zapis podaje prawdziwą przyczynę: ${opis}`, async ({ page }) => {
+      await atrapaDysku(page, { movies: [INCEPCJA], shows: [] });
+      await page.route("https://www.googleapis.com/upload/**", odpowiedz);
+      await przegladarka(page, { movies: [INCEPCJA] });
+      await page.goto("/?mode=movies");
+      await expect(page.locator("#m3-movies-grid article.m3-card")).toHaveCount(1);
+      await kliknij(page, "m3-btn-gdrive-push");
+      await expect(toast(page)).toContainText(powod);
+      await expect(toast(page)).not.toContainText("Zaloguj się");
+    });
+  }
+
+  test("scalenie, którego nie udało się wysłać, nie udaje sukcesu i nie przepada", async ({ page }) => {
+    const dysk = await atrapaDysku(page, { movies: [INCEPCJA, DIUNA], shows: [] });
+    let awaria = true;
+    await page.route("https://www.googleapis.com/upload/**", (r) => (awaria ? r.fulfill({ status: 503, body: "" }) : r.fallback()));
+    await przegladarka(page, { movies: [INCEPCJA, ARRIVAL], tokenWazny: false });
+    await page.goto("/?mode=movies");
+    await expect(page.locator("#m3-movies-grid article.m3-card")).toHaveCount(2);
+
+    await kliknij(page, "m3-btn-gdrive-merge");
+    await expect(page.locator("#m3-movies-grid article.m3-card")).toHaveCount(3);
+    await expect(toast(page)).toContainText("HTTP 503");
+
+    awaria = false;
+    await page.reload();
+    await expect.poll(() => dysk.baza.movies.map((m) => m.title).sort()).toEqual(["Diuna", "Incepcja", "Nowy początek"]);
+    await expect(page.locator("#m3-movies-grid article.m3-card")).toHaveCount(3);
   });
 });

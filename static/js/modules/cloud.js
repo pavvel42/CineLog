@@ -115,8 +115,12 @@ const btnMobileCloudSync = document.getElementById("m3-mobile-cloud-sync");
 const btnCloseCloudSync = document.getElementById("m3-cloud-sync-close");
 const btnRecAiSettings = document.getElementById("m3-rec-btn-open-ai-settings");
 
-if (btnOpenCloudSync) btnOpenCloudSync.addEventListener("click", () => openCloudSyncModal("drive"));
-if (btnMobileCloudSync) btnMobileCloudSync.addEventListener("click", () => openCloudSyncModal("drive"));
+const otworzChmure = () => {
+  openCloudSyncModal("drive");
+  window.googleDriveSync?.wznowPolaczenie?.();
+};
+if (btnOpenCloudSync) btnOpenCloudSync.addEventListener("click", otworzChmure);
+if (btnMobileCloudSync) btnMobileCloudSync.addEventListener("click", otworzChmure);
 if (btnRecAiSettings) btnRecAiSettings.addEventListener("click", () => openCloudSyncModal("ai"));
 
 if (btnCloseCloudSync && sheetCloudSync) {
@@ -734,7 +738,7 @@ if (btnPush) {
             showToastNotification("Nie udało się wysłać ustawień VOD (biblioteka zapisana poprawnie).", "warning");
           }
         } else {
-          showToastNotification("Błąd zapisu na Dysku Google. Spróbuj zalogować się ponownie.", "error");
+          showToastNotification(`Biblioteka nie została zapisana na Dysku. ${window.googleDriveSync.powodBleduZapisu}`, "error");
         }
       } catch (e) {
         showToastNotification("Błąd zapisu na Dysku Google.", "error");
@@ -777,7 +781,11 @@ if (btnMerge) {
             window.loadRecommendationsHub(true);
           }
           
-          await window.googleDriveSync.uploadToDrive(state.movies, state.shows);
+          if (!(await window.googleDriveSync.uploadToDrive(state.movies, state.shows))) {
+            window.googleDriveSync.oznaczDoWyslania();
+            showToastNotification(`Scalono w tej przeglądarce, ale nie zapisano na Dysku. ${window.googleDriveSync.powodBleduZapisu} Wynik czeka na wysłanie.`, "error");
+            return;
+          }
 
           const sheet = document.getElementById("m3-sheet-cloud-sync");
           if (sheet) sheet.classList.remove("active");
@@ -787,7 +795,10 @@ if (btnMerge) {
             showToastNotification("Poprzednia biblioteka zapisana jako kopia (sekcja „Kopia i Import z pliku”).", "info");
           }
         } else {
-          await window.googleDriveSync.uploadToDrive(state.movies, state.shows);
+          if (!(await window.googleDriveSync.uploadToDrive(state.movies, state.shows))) {
+            showToastNotification(`Nie utworzono bazy na Dysku. ${window.googleDriveSync.powodBleduZapisu}`, "error");
+            return;
+          }
           showToastNotification("Utworzono nową bazę na Dysku Google z Twojej aktualnej biblioteki.", "success");
         }
       } catch(e) {

@@ -48,6 +48,9 @@ class GoogleDriveSync {
     // Automatyczna synchronizacja: callback podmieniający bibliotekę (main.js).
     this.zastosujBibliotekeZDysku = null;
     this.prosbyOToken = 0;
+    // Wywołania czekające na wynik logowania i powód ostatniego nieudanego zapisu bazy.
+    this._czekajaNaLogowanie = [];
+    this.powodBleduZapisu = "";
     this.ostatniaSynchronizacja = 0;
     this.czekaNaGest = false;
   }
@@ -287,50 +290,68 @@ class GoogleDriveSync {
         if (this.prosbyOToken !== prosbyPrzedKliknieciem || !this.byloPolaczenie()) return;
         this.ensureValidToken().then((ok) => {
           if (ok) this.autoSync();
-          else this.czekajNaGest();
+          // Okno Google było i użytkownik je zamknął: nie otwieramy go przy każdym następnym
+          // kliknięciu. Ponawia je dotknięcie statusu Dysku, nowa zmiana albo powrót do aplikacji.
+          else if (this.prosbyOToken === prosbyPrzedKliknieciem) this.czekajNaGest();
         });
       }, 0);
     };
     document.addEventListener("click", wznow, true);
   }
 
+  /** Dotknięcie statusu Dysku przy wygasłym logowaniu: prosi o nie od razu i synchronizuje. */
+  async wznowPolaczenie() {
+    if (!this.byloPolaczenie() || this.isAuthorized()) return;
+    if (await this.ensureValidToken()) await this.autoSync();
+  }
+
   isAuthorized() {
     return Boolean(this.accessToken && Date.now() < this.tokenExpiresAt);
   }
 
+  /** Kończy logowanie dla wszystkich, którzy na nie czekają. */
+  _zakonczLogowanie(udane) {
+    const czekajacy = this._czekajaNaLogowanie;
+    this._czekajaNaLogowanie = [];
+    czekajacy.forEach((zakoncz) => zakoncz(udane));
+  }
+
+  /**
+   * @returns {Promise<boolean>} false także wtedy, gdy użytkownik zamknie okno Google
+   *   (o tym mówi tylko error_callback, callback wtedy nie przychodzi)
+   */
   async ensureValidToken() {
     if (this.isAuthorized()) return true;
     if (!this.clientId) return false;
+    if (!this.tokenClient && window.google && window.google.accounts) {
+      this.initTokenClient(this.clientId);
+    }
+    if (!this.tokenClient) return false;
 
     return new Promise((resolve) => {
-      if (!this.tokenClient && window.google && window.google.accounts) {
-        this.initTokenClient(this.clientId);
-      }
-      if (this.tokenClient) {
-        this.tokenClient.callback = (tokenResponse) => {
-          if (tokenResponse && tokenResponse.access_token) {
-            this.accessToken = tokenResponse.access_token;
-            const expiresIn = (parseInt(tokenResponse.expires_in, 10) || 3600) * 1000;
-            this.tokenExpiresAt = Date.now() + expiresIn - 60000;
-
-            localStorage.setItem("gdrive_access_token", this.accessToken);
-            localStorage.setItem("gdrive_token_exp", this.tokenExpiresAt.toString());
-
-            this.updateStatusUI("connected", "Połączono z Google Drive");
-            if (window.updateDriveModalUI) window.updateDriveModalUI();
-            resolve(true);
-          } else {
-            resolve(false);
-          }
-        };
-        try {
-          this.prosbyOToken += 1;
-          this.tokenClient.requestAccessToken({ prompt: "" });
-        } catch (e) {
-          resolve(false);
+      this._czekajaNaLogowanie.push(resolve);
+      this.tokenClient.callback = (tokenResponse) => {
+        if (!tokenResponse || !tokenResponse.access_token) {
+          this._zakonczLogowanie(false);
+          return;
         }
-      } else {
-        resolve(false);
+        this.accessToken = tokenResponse.access_token;
+        const expiresIn = (parseInt(tokenResponse.expires_in, 10) || 3600) * 1000;
+        this.tokenExpiresAt = Date.now() + expiresIn - 60000;
+
+        localStorage.setItem("gdrive_access_token", this.accessToken);
+        localStorage.setItem("gdrive_token_exp", this.tokenExpiresAt.toString());
+
+        this.updateStatusUI("connected", "Połączono z Google Drive");
+        if (window.updateDriveModalUI) window.updateDriveModalUI();
+        this._zakonczLogowanie(true);
+      };
+      try {
+        this.prosbyOToken += 1;
+        this.tokenClient.requestAccessToken({ prompt: "" });
+      } catch (e) {
+        console.warn("CineLog: Drive: prośba o logowanie Google nie powiodła się", e);
+        this._zakonczLogowanie(false);
       }
     });
   }
@@ -354,9 +375,12 @@ class GoogleDriveSync {
           console.error("Auth error_callback:", err);
           const powod = (err && err.type) ? err.type : "nieznany powód";
           if (window.showToastNotification) {
-            window.showToastNotification(`Logowanie Google nie doszło do skutku (${powod}). Spróbuj ponownie, a jeśli okno się nie otwiera — sprawdź blokadę wyskakujących okien dla tej strony.`, "error");
+            window.showToastNotification(powod === "popup_closed"
+              ? "Okno logowania Google zostało zamknięte. Biblioteka w tej przeglądarce zostaje bez zmian, ale nie synchronizuje się z Dyskiem."
+              : `Logowanie Google nie doszło do skutku (${powod}). Spróbuj ponownie, a jeśli okno się nie otwiera — sprawdź blokadę wyskakujących okien dla tej strony.`, "error");
           }
           this.updateStatusUI("error", "Błąd autoryzacji Google");
+          this._zakonczLogowanie(false);
         },
         callback: (tokenResponse) => {
           if (tokenResponse.error !== undefined) {
@@ -365,6 +389,7 @@ class GoogleDriveSync {
             if (window.showToastNotification) {
               window.showToastNotification(`Google odrzuciło logowanie (${tokenResponse.error}).`, "error");
             }
+            this._zakonczLogowanie(false);
             return;
           }
 
@@ -377,6 +402,7 @@ class GoogleDriveSync {
 
           this.updateStatusUI("connected", "Połączono z Google Drive");
           if (window.updateDriveModalUI) window.updateDriveModalUI();
+          this._zakonczLogowanie(true);
 
           if (this.onAuthSuccess) {
             this.syncWithDrive(this.onAuthSuccess);
@@ -512,13 +538,29 @@ class GoogleDriveSync {
     }
   }
 
+  /** @param {number} status kod HTTP, 0 gdy żądanie nie doszło */
+  _opisBleduZapisu(status) {
+    if (status === 0) return "Brak połączenia z Dyskiem Google. Sprawdź internet i spróbuj ponownie.";
+    if (status === 401) return "Logowanie do Google wygasło albo zostało przerwane. Zaloguj się ponownie.";
+    return `Dysk Google odrzucił zapis (HTTP ${status}). Spróbuj ponownie za chwilę.`;
+  }
+
+  /** Wynik ręcznego scalenia, którego nie udało się wysłać: pójdzie przy najbliższej synchronizacji. */
+  oznaczDoWyslania() {
+    if (this.trybOczekujacegoZapisu() !== ZAPIS_ZASTEPUJACY) localStorage.setItem(PENDING_UPLOAD_KEY, "true");
+  }
+
   /**
    * Zapisuje bibliotekę na Dysku razem z listą usunięć (zastępuje treść pliku).
-   * @returns {Promise<boolean>} true, gdy plik został zapisany
+   * @returns {Promise<boolean>} true, gdy plik został zapisany; przy false powód jest w `powodBleduZapisu`
    */
   async uploadToDrive(movies, shows) {
+    this.powodBleduZapisu = "";
     await this.ensureValidToken();
-    if (!this.isAuthorized()) return false;
+    if (!this.isAuthorized()) {
+      this.powodBleduZapisu = this._opisBleduZapisu(401);
+      return false;
+    }
 
     try {
       this.updateStatusUI("syncing", "Zapisuję na Dysku Google...");
@@ -577,10 +619,12 @@ class GoogleDriveSync {
         return true;
       }
       console.warn(`Zapis bazy na Dysku nieudany: HTTP ${res.status}`);
+      this.powodBleduZapisu = this._opisBleduZapisu(res.status);
       this.updateStatusUI("error", "Błąd zapisu na Dysku");
       if (res.status === 401) this.czekajNaGest();
     } catch (err) {
       console.error("Error uploading database to Drive:", err);
+      this.powodBleduZapisu = err instanceof BladDysku ? this._opisBleduZapisu(err.status) : "Nieoczekiwany błąd zapisu.";
       this.updateStatusUI("error", "Błąd zapisu na Dysku");
     }
     return false;
@@ -714,7 +758,7 @@ class GoogleDriveSync {
     // Znacznik zostaje do udanego wysłania: zmiana zrobiona przy wygasłym tokenie
     // albo bez sieci wyśle się przy najbliższej synchronizacji (scalenie z Dyskiem).
     // Oczekującego zastąpienia (przywrócona kopia, import) zwykła edycja nie osłabia do scalenia.
-    if (this.trybOczekujacegoZapisu() !== ZAPIS_ZASTEPUJACY) localStorage.setItem(PENDING_UPLOAD_KEY, "true");
+    this.oznaczDoWyslania();
     if (!this.isAuthorized()) {
       this.czekajNaGest();
       return;
