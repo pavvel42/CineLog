@@ -2058,7 +2058,7 @@ body {
   flex: 1 1 0;
   height: 4px;
   border-radius: var(--md-corner-full);
-  background-color: var(--md-sys-color-secondary-container);
+  background-color: var(--md-sys-color-outline);
 }
 
 .m3-wavy-progress-track::after {
@@ -2703,8 +2703,40 @@ body {
 .m3-carousel-header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 12px;
   padding: 0 4px;
+}
+
+.m3-carousel-arrows {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.m3-carousel-arrows[hidden] {
+  display: none;
+}
+
+.m3-carousel-arrows .m3-icon-btn {
+  background-color: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+
+.m3-carousel-arrows .m3-icon-btn:hover {
+  background-color: var(--md-sys-color-surface-container-highest);
+}
+
+.m3-carousel-arrows .m3-icon-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+/* Na dotyku karuzelę przesuwa się palcem */
+@media (hover: none) {
+  .m3-carousel-arrows {
+    display: none;
+  }
 }
 
 .m3-carousel-title {
@@ -2735,6 +2767,8 @@ body {
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   padding: 6px 4px 16px 4px;
+  /* Równe dopełnieniu: bez tego karuzela spoczywa 4 px od początku */
+  scroll-padding-inline: 4px;
   scrollbar-width: thin;
   scrollbar-color: var(--md-sys-color-outline-variant) transparent;
 }
@@ -2756,6 +2790,11 @@ body {
 
 #m3-continue-section[hidden] {
   display: none;
+}
+
+#m3-continue-section .m3-carousel-header {
+  min-height: 40px;
+  padding: 0;
 }
 
 .m3-continue-title {

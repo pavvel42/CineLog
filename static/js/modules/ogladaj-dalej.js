@@ -3,7 +3,7 @@
 // ==========================================================================
 
 import { state, tmdbIdOf, clientTmdbKey, fetchWithTimeout, apiFetch, isRealDetail, escapeHtml, safeUrl, getGradientForTitle } from './state.js';
-import { showToastNotification, falistyPostep } from './ui.js';
+import { showToastNotification, falistyPostep, dodajStrzalkiKaruzeli } from './ui.js';
 import { openEpisodeTracker, ustawObejrzenieOdcinka } from './shows.js';
 
 // Dane o emisji leżą poza biblioteką: samo wejście w „Seriale” nie może jej zmieniać ani wysyłać na Dysk.
@@ -190,6 +190,8 @@ export async function renderOgladajDalej() {
     });
   }
 
-  document.getElementById("m3-continue-track").replaceChildren(...pozycje.slice(0, LIMIT_KART).map(zbudujKarte));
+  const tor = document.getElementById("m3-continue-track");
+  if (!sekcja.querySelector(".m3-carousel-arrows")) dodajStrzalkiKaruzeli(tor, sekcja.querySelector(".m3-carousel-header"));
+  tor.replaceChildren(...pozycje.slice(0, LIMIT_KART).map(zbudujKarte));
   sekcja.hidden = pozycje.length === 0;
 }

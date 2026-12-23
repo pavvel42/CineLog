@@ -81,9 +81,9 @@ async function atrapaDysku(page, bazaNaDysku) {
  * Biblioteka w przeglądarce + stan połączenia z Dyskiem.
  * @param {import("@playwright/test").Page} page
  */
-async function przegladarka(page, { movies, tokenWazny = true, zmianyDoWyslania = false }) {
+async function przegladarka(page, { movies, shows = [], tokenWazny = true, zmianyDoWyslania = false }) {
   await page.addInitScript(
-    ({ movies, tokenWazny, zmianyDoWyslania, plikBazy, plikUstawien }) => {
+    ({ movies, shows, tokenWazny, zmianyDoWyslania, plikBazy, plikUstawien }) => {
       if (sessionStorage.getItem("przygotowane")) return; // odświeżenie strony w teście
       sessionStorage.setItem("przygotowane", "1");
       localStorage.setItem("cinelog_active_mode", "client");
@@ -91,7 +91,7 @@ async function przegladarka(page, { movies, tokenWazny = true, zmianyDoWyslania 
       localStorage.setItem("vod-country", "PL");
       localStorage.setItem(
         "cinelog_database",
-        JSON.stringify({ movies, shows: [], updated_at: new Date().toISOString() })
+        JSON.stringify({ movies, shows, updated_at: new Date().toISOString() })
       );
       localStorage.setItem("gdrive_client_id", "klient-testowy.apps.googleusercontent.com");
       localStorage.setItem("gdrive_access_token", "token-testowy");
@@ -100,7 +100,7 @@ async function przegladarka(page, { movies, tokenWazny = true, zmianyDoWyslania 
       localStorage.setItem("gdrive_settings_file_id", plikUstawien);
       if (zmianyDoWyslania) localStorage.setItem("gdrive_pending_upload", "true");
     },
-    { movies, tokenWazny, zmianyDoWyslania, plikBazy: PLIK_BAZY, plikUstawien: PLIK_USTAWIEN }
+    { movies, shows, tokenWazny, zmianyDoWyslania, plikBazy: PLIK_BAZY, plikUstawien: PLIK_USTAWIEN }
   );
   // Atrapa Google Identity Services: zgoda wydana wcześniej, więc token przychodzi
   // bez pytania — ale tylko wtedy, gdy aplikacja o niego poprosi.
@@ -210,4 +210,34 @@ test.describe("Automatyczna synchronizacja z Dyskiem Google", () => {
       .toBe(true);
     await expect.poll(() => page.evaluate(() => localStorage.getItem("gdrive_pending_upload"))).toBeNull();
   });
+
+  for (const tokenWazny of [true, false]) {
+    test(`odcinek z „Oglądaj dalej” trafia na Dysk, a „Cofnij” go stamtąd zdejmuje (token ${tokenWazny ? "ważny" : "wygasły"})`, async ({ page }) => {
+      const odcinek = (season, episode) => ({ episode_id: `${season}-${episode}`, season, episode, created_at: "2026-01-05 10:00:00" });
+      const shows = [{
+        uuid: "s-1", tmdb_id: 101, title: "Serial", status: "watching", latest_season: 1, latest_episode: 2, watched_count: 2,
+        season_ep_counts: { 1: 8 }, total_seasons: 1, episodes_watched: [odcinek(1, 1), odcinek(1, 2)],
+      }];
+      const dysk = await atrapaDysku(page, { movies: [INCEPCJA], shows });
+      await page.route(/^https:\/\/api\.themoviedb\.org\/3\/tv\/101\?/, (r) => r.fulfill(json({
+        seasons: [{ season_number: 1, episode_count: 8 }], last_episode_to_air: { season_number: 1, episode_number: 8 },
+      })));
+      await przegladarka(page, { movies: [INCEPCJA], shows, tokenWazny });
+      await page.addInitScript(() => localStorage.setItem("cinelog_tmdb_key", "klucz-testowy"));
+      await page.goto("/");
+      await page.evaluate(() => document.getElementById("m3-mode-shows").click());
+
+      const naDysku = () => dysk.baza.shows[0].episodes_watched.map((e) => `${e.season}x${e.episode}`);
+      const karta = page.locator("#m3-continue-section .m3-continue-card");
+      await karta.getByRole("button", { name: /obejrzany/i }).click();
+      await expect.poll(naDysku, { timeout: 15_000 }).toEqual(["1x1", "1x2", "1x3"]);
+      await page.locator("#m3-toast-notification").getByRole("button", { name: "Cofnij" }).click();
+      await expect.poll(naDysku, { timeout: 15_000 }).toEqual(["1x1", "1x2"]);
+
+      await expect(karta).toContainText("Sezon 1, odcinek 3");
+      expect(dysk.baza.movies).toHaveLength(1);
+      expect(dysk.baza.shows).toHaveLength(1);
+      await expect.poll(() => page.evaluate(() => localStorage.getItem("gdrive_pending_upload"))).toBeNull();
+    });
+  }
 });

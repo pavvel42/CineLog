@@ -173,4 +173,47 @@ test.describe("Oglądaj dalej", () => {
       expect(Math.min(cel.width, cel.height)).toBeGreaterThanOrEqual(48);
     });
   }
+
+  for (const motyw of ["dark", "light"]) {
+    test(`tor paska postępu odcina się od karty co najmniej 3:1 (${motyw})`, async ({ page }) => {
+      await page.addInitScript((m) => localStorage.setItem("cinelog_theme_mode", m), motyw);
+      await otworz(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", motyw);
+      await kliknij(page, "m3-mode-shows");
+      await expect(karty(page)).toHaveCount(2);
+      const kontrast = await karty(page).nth(1).evaluate((karta) => {
+        const jasnosc = (e) => {
+          const [r, g, b] = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number)
+            .map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const [a, b] = [jasnosc(karta), jasnosc(karta.querySelector(".m3-wavy-progress-track"))].sort((x, y) => y - x);
+        return (a + 0.05) / (b + 0.05);
+      });
+      expect(kontrast).toBeGreaterThanOrEqual(3);
+    });
+  }
+
+  test("strzałki przewijają karuzelę i gasną na jej końcach", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await otworz(page, { szerokosc: 412 });
+    await kliknij(page, "m3-mode-shows");
+    await expect(karty(page)).toHaveCount(2);
+    const sekcja = page.locator("#m3-continue-section");
+    const [wstecz, dalej] = ["Przewiń wstecz", "Przewiń dalej"].map((name) => sekcja.getByRole("button", { name }));
+    await expect(wstecz).toBeDisabled();
+    await dalej.click();
+    await expect.poll(() => page.locator("#m3-continue-track").evaluate((t) => t.scrollLeft)).toBeGreaterThan(0);
+    await expect(dalej).toBeDisabled();
+    await wstecz.click();
+    await expect.poll(() => page.locator("#m3-continue-track").evaluate((t) => t.scrollLeft)).toBe(0);
+  });
+
+  test("bez czego przewijać strzałek nie ma", async ({ page }) => {
+    await otworz(page, { szerokosc: 1440 });
+    await kliknij(page, "m3-mode-shows");
+    await expect(karty(page)).toHaveCount(2);
+    await expect(page.locator("#m3-continue-section .m3-carousel-arrows")).toHaveCount(1);
+    await expect(page.locator("#m3-continue-section .m3-carousel-arrows")).toBeHidden();
+  });
 });

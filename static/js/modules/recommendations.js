@@ -1,5 +1,5 @@
 import { state, isItemInLibrary, getGradientForTitle, escapeHtml, safeUrl, apiFetch } from './state.js';
-import { showToastNotification } from './ui.js';
+import { showToastNotification, dodajStrzalkiKaruzeli } from './ui.js';
 import { getWatchProvidersForTitle, TMDB_GLOBAL_VOD_MAP, getCountryDisplayName } from './vod.js';
 import { openMovieDetail } from './movies.js';
 import { openEpisodeTracker } from './shows.js';
@@ -345,6 +345,7 @@ function buildCarouselSection(title, subtitle, iconName, items) {
     track.appendChild(card);
   });
 
+  dodajStrzalkiKaruzeli(track, header);
   trackWrapper.appendChild(track);
   section.appendChild(header);
   section.appendChild(trackWrapper);

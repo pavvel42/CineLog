@@ -608,3 +608,40 @@ export function falistyPostep(procent, etykieta) {
   const p = Math.min(Math.max(Math.round(Number(procent) || 0), 0), 100);
   return `<div class="m3-wavy-progress ${p === 100 ? "complete" : ""}" role="progressbar" aria-label="${escapeHtml(etykieta)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" style="--postep: ${p}%;"><span class="m3-wavy-progress-active"></span><span class="m3-wavy-progress-track"></span></div>`;
 }
+
+/**
+ * Strzałki przewijania karuzeli dla myszy i klawiatury (na ekranach dotykowych chowa je CSS).
+ * Znikają, gdy wszystko się mieści, a na końcach toru są nieaktywne.
+ * @param {HTMLElement} tor przewijany element
+ * @param {HTMLElement} naglowek element, na którego końcu staną przyciski
+ */
+export function dodajStrzalkiKaruzeli(tor, naglowek) {
+  const strzalki = document.createElement("div");
+  strzalki.className = "m3-carousel-arrows";
+  strzalki.hidden = true;
+
+  const [wstecz, dalej] = [["chevron_left", "Przewiń wstecz", -1], ["chevron_right", "Przewiń dalej", 1]].map(([ikona, nazwa, kierunek]) => {
+    const przycisk = document.createElement("button");
+    przycisk.type = "button";
+    przycisk.className = "m3-icon-btn material-symbols-rounded";
+    przycisk.textContent = ikona;
+    przycisk.setAttribute("aria-label", nazwa);
+    przycisk.addEventListener("click", () => {
+      const spokojnie = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      tor.scrollBy({ left: kierunek * tor.clientWidth * 0.8, behavior: spokojnie ? "auto" : "smooth" });
+    });
+    return przycisk;
+  });
+  strzalki.append(wstecz, dalej);
+  naglowek.append(strzalki);
+
+  const odswiez = () => {
+    const zapas = tor.scrollWidth - tor.clientWidth;
+    strzalki.hidden = zapas <= 1;
+    wstecz.disabled = tor.scrollLeft <= 1;
+    dalej.disabled = tor.scrollLeft >= zapas - 1;
+  };
+  tor.addEventListener("scroll", odswiez, { passive: true });
+  new ResizeObserver(odswiez).observe(tor);
+  new MutationObserver(odswiez).observe(tor, { childList: true });
+}

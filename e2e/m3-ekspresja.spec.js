@@ -123,7 +123,8 @@ test.describe("Ekspresja M3", () => {
     await page.locator("#m3-shows-grid .m3-card").first().click();
     const sezon = page.locator("#m3-season-progress .m3-wavy-progress");
     await expect(sezon).toHaveAttribute("aria-valuenow", "25");
-    expect(await styl(sezon.locator(".m3-wavy-progress-active"), "maskImage")).toContain("url(");
+    // Okno przerysowuje pasek po dociągnięciu danych; styl odłączonego elementu jest pusty.
+    await expect.poll(() => styl(sezon.locator(".m3-wavy-progress-active"), "maskImage")).toContain("url(");
     await page.locator("#tab-season-1").click();
     await expect(sezon).toHaveAttribute("aria-valuenow", "100");
   });
