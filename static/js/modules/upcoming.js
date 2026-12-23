@@ -7,6 +7,30 @@ let upcomingData = [];
 let upcomingFilter = "all";
 let isUpcomingLoading = false;
 
+// Ile seriali naraz sprawdzamy w TMDb: przy dużej bibliotece wszystkie zapytania w jednej chwili grożą odmową (HTTP 429).
+const ZAPYTAN_NARAZ = 6;
+
+/**
+ * Wykonuje zadanie dla każdego elementu, najwyżej `naraz` jednocześnie. Kolejność wyników = kolejność elementów.
+ * @template T, W
+ * @param {T[]} elementy
+ * @param {number} naraz
+ * @param {(element: T) => Promise<W>} zadanie
+ * @returns {Promise<W[]>}
+ */
+async function poKilkaNaraz(elementy, naraz, zadanie) {
+  const wyniki = new Array(elementy.length);
+  let nastepny = 0;
+  const pracownik = async () => {
+    while (nastepny < elementy.length) {
+      const nr = nastepny++;
+      wyniki[nr] = await zadanie(elementy[nr]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(naraz, elementy.length) }, pracownik));
+  return wyniki;
+}
+
 export async function loadUpcomingData(forceRefresh = false) {
   const contentEl = document.getElementById("m3-upcoming-content");
   if (!contentEl) return;
@@ -79,7 +103,7 @@ export async function loadUpcomingData(forceRefresh = false) {
       });
 
       if (localKey && candidateShows.length > 0 && existingTvTitles.size === 0) {
-        const showPromises = candidateShows.slice(0, 25).map(async s => {
+        const sprawdzone = await poKilkaNaraz(candidateShows, ZAPYTAN_NARAZ, async s => {
           let tmdbId = s.tmdb_id;
           try {
             if (!tmdbId) {
@@ -147,7 +171,7 @@ export async function loadUpcomingData(forceRefresh = false) {
           return null;
         });
 
-        const fetchedShows = (await Promise.all(showPromises)).filter(Boolean);
+        const fetchedShows = sprawdzone.filter(Boolean);
         fetchedShows.forEach(fs => {
           if (!existingTvTitles.has(fs.title.toLowerCase().trim())) {
             existingTvTitles.add(fs.title.toLowerCase().trim());
@@ -326,8 +350,10 @@ function renderUpcoming() {
   };
 
   if (najblizsza) html += najblizszaHtml(najblizsza);
-  html += createSection("W tym tygodniu (Odcinki na bieżąco & premiery)", "local_fire_department", thisWeek);
-  html += createSection("W tym miesiącu", "calendar_view_month", thisMonth);
+  // Duża karta jest poza licznikami sekcji, więc sekcja z jej terminem mówi „także”.
+  const dniNajblizszej = najblizsza ? najblizsza.days_left : Infinity;
+  html += createSection(dniNajblizszej <= 7 ? "Także w tym tygodniu" : "W tym tygodniu", "local_fire_department", thisWeek);
+  html += createSection(dniNajblizszej >= 8 && dniNajblizszej <= 30 ? "Także w tym miesiącu" : "W tym miesiącu", "calendar_view_month", thisMonth);
   html += createSection("Później", "hourglass_empty", future);
   html += createSection("Zapowiedziane / W produkcji (Data do potwierdzenia)", "precision_manufacturing", inProd);
 

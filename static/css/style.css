@@ -2546,6 +2546,29 @@ body {
   letter-spacing: -0.04em;
 }
 
+/* Szeroki ekran: tytuł po lewej, odliczanie po prawej, zamiast pustej połowy karty */
+@media (min-width: 841px) {
+  .m3-upcoming-hero .m3-upcoming-body {
+    flex-direction: row;
+    align-items: center;
+    gap: 32px;
+  }
+
+  .m3-upcoming-hero .m3-upcoming-body > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .m3-upcoming-hero .m3-upcoming-body > :last-child {
+    max-width: 40%;
+    padding-inline-end: 24px;
+  }
+
+  .m3-upcoming-hero .m3-upcoming-title {
+    font-size: 2rem;
+  }
+}
+
 .m3-countdown-badge {
   display: inline-flex;
   align-items: center;

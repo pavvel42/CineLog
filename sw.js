@@ -1,13 +1,13 @@
 // CineLog Service Worker - Network-First / Stale-While-Revalidate Caching for PWA
-const CACHE_NAME = "cinelog-v10.56.0";
+const CACHE_NAME = "cinelog-v10.57.0";
 const STATIC_ASSETS = [
   "./",
   "manifest.json",
-  "static/css/style.css?v=10.56",
-  "static/dist/app.min.js?v=10.56",
-  "static/dist/drive_sync.min.js?v=10.56",
-  "static/js/theme_bootstrap.js?v=10.56",
-  "static/js/sw_register.js?v=10.56",
+  "static/css/style.css?v=10.57",
+  "static/dist/app.min.js?v=10.57",
+  "static/dist/drive_sync.min.js?v=10.57",
+  "static/js/theme_bootstrap.js?v=10.57",
+  "static/js/sw_register.js?v=10.57",
   "static/icons/icon-192.png",
   "static/icons/icon-512.png",
   "static/icons/icon-maskable.png",
