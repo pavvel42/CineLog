@@ -60,7 +60,12 @@ export function applyMaterial3Theme() {
   }
 }
 
-export function showToastNotification(message, type = "success") {
+/**
+ * @param {string} message
+ * @param {"success"|"error"|"warning"|"info"} [type]
+ * @param {{etykieta: string, wykonaj: () => void}} [akcja] przycisk w komunikacie, np. „Cofnij”
+ */
+export function showToastNotification(message, type = "success", akcja = null) {
   let toast = document.getElementById("m3-toast-notification");
   if (!toast) {
     toast = document.createElement("div");
@@ -77,7 +82,12 @@ export function showToastNotification(message, type = "success") {
   toast.innerHTML = `
     <span class="material-symbols-rounded m3-toast-icon" style="color: ${iconColor};">${iconName}</span>
     <span class="m3-toast-message">${escapeHtml(message)}</span>
+    ${akcja ? `<button type="button" class="m3-toast-action">${escapeHtml(akcja.etykieta)}</button>` : ""}
   `;
+  toast.querySelector(".m3-toast-action")?.addEventListener("click", () => {
+    toast.classList.remove("show");
+    akcja.wykonaj();
+  });
 
   toast.classList.remove("show");
   void toast.offsetWidth;
@@ -86,7 +96,7 @@ export function showToastNotification(message, type = "success") {
   if (window._m3ToastTimeout) clearTimeout(window._m3ToastTimeout);
   window._m3ToastTimeout = setTimeout(() => {
     toast.classList.remove("show");
-  }, 3200);
+  }, akcja ? 7000 : 3200);
 }
 
 function openModal(sheetId) {

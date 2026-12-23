@@ -2,6 +2,7 @@
 // CineLog - Main Application Coordinator (ES6 Modular Architecture)
 // ==========================================================================
 
+import { renderOgladajDalej } from './modules/ogladaj-dalej.js';
 import { state, apiFetch, saveLocalDatabase, syncWindowAliases, resetToDemoDatabase, getActiveEnvMode, setActiveEnvMode, zapiszKopieBazy, kluczBazyDlaTrybu, ustawBiblioteke, trybBazyWPamieci } from './modules/state.js';
 import { applyMaterial3Theme, showToastNotification, initBackdropDismiss, initThemeControls, initDemoBannerHandlers, updateDemoBannerVisibility, updateEnvStatusModalContent, openEnvStatusModal, closeEnvStatusModal, showM3ConfirmDialog, runSearchDiagnostics } from './modules/ui.js';
 import { updateStats, openAnalyticsModal, initAnalyticsEvents } from './modules/stats.js';
@@ -199,6 +200,7 @@ function switchTab(tabId) {
   if (fab) fab.hidden = tabId === "recommendations" || tabId === "for_you";
 
   document.getElementById("m3-library-headline")?.toggleAttribute("hidden", ["recommendations", "for_you", "upcoming"].includes(tabId));
+  renderOgladajDalej();
 
   if (moviesGrid) moviesGrid.style.display = "none";
   if (showsGrid) showsGrid.style.display = "none";

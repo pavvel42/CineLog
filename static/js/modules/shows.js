@@ -11,6 +11,7 @@ import { sortItems } from './movies.js';
 import { openRematchPicker } from './movies.js';
 import { streamAiChat, buildSeriesSystemPrompt, formatAiMarkdown, isAiConfigured } from './ai.js';
 import { openCloudSyncModal } from './cloud.js';
+import { renderOgladajDalej } from './ogladaj-dalej.js';
 import { pobierzKolejnoscTvmaze, zbudujMapeOdcinkow, numerCzesci } from './episode-order.js';
 
 let selectedShow = null;
@@ -73,6 +74,7 @@ export async function syncShowsCompletion({ force = false } = {}) {
 export async function renderShows() {
   const grid = document.getElementById("m3-shows-grid");
   if (!grid) return;
+  renderOgladajDalej();
   const searchInput = document.getElementById("m3-search-input");
   const searchQuery = searchInput ? searchInput.value.toLowerCase().trim() : "";
 
@@ -1181,26 +1183,42 @@ function persistLocalEpisodes(show, mutateEps) {
 }
 
 function refreshTrackerAfterEpisodeUpdate(updated) {
-  selectedShow = updated;
   const idx = state.shows.findIndex(s => s.uuid === updated.uuid);
   if (idx !== -1) state.shows[idx] = updated;
 
+  // Odcinek można odhaczyć też z „Oglądaj dalej”, gdy okno odcinków jest zamknięte albo pokazuje inny serial.
+  if (selectedShow && selectedShow.uuid === updated.uuid) odswiezOknoOdcinkow(updated);
+  updateStats();
+  renderShows();
+  saveLocalDatabase();
+}
+
+function odswiezOknoOdcinkow(updated) {
+  selectedShow = updated;
   const progressText = updated.latest_progress ? `Postęp: ${updated.latest_progress} (${ileOdcinkow(updated.watched_count)})` : "Brak obejrzanych odcinków";
   const metaEl = document.getElementById("m3-ep-show-meta");
   if (metaEl) metaEl.innerText = progressText;
 
   renderSeasonTabs();
   renderSeasonEpisodes(false);
-  updateStats();
-  renderShows();
-  saveLocalDatabase();
 }
 
-async function toggleEpisodeWatch(season, episode) {
-  if (!selectedShow) return;
+/**
+ * Ustawia odcinek jako obejrzany albo nie, niezależnie od otwartego okna odcinków.
+ * @returns {Promise<boolean>} false, gdy zapis się nie udał
+ */
+export async function ustawObejrzenieOdcinka(uuid, season, episode, obejrzany) {
+  const show = (state.shows || []).find(s => s && s.uuid === uuid);
+  if (!show) return false;
+  const jest = (show.episodes_watched || []).some(e => e.season === season && e.episode === episode);
+  return jest === obejrzany || toggleEpisodeWatch(season, episode, show);
+}
+
+async function toggleEpisodeWatch(season, episode, show = selectedShow) {
+  if (!show) return false;
 
   if (!bibliotekaNaSerwerze()) {
-    persistLocalEpisodes(selectedShow, (eps) => {
+    persistLocalEpisodes(show, (eps) => {
       const idx = eps.findIndex(e => e.season === season && e.episode === episode);
       if (idx !== -1) {
         eps.splice(idx, 1);
@@ -1213,23 +1231,22 @@ async function toggleEpisodeWatch(season, episode) {
         });
       }
     });
-    refreshTrackerAfterEpisodeUpdate(selectedShow);
-    return;
+    refreshTrackerAfterEpisodeUpdate(show);
+    return true;
   }
 
   try {
-    const res = await apiFetch(`/api/shows/${selectedShow.uuid}/episodes`, {
+    const res = await apiFetch(`/api/shows/${show.uuid}/episodes`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ season, episode })
     });
-    if (res.ok) {
-      const updated = await res.json();
-      refreshTrackerAfterEpisodeUpdate(updated);
-    } else {
-      console.warn(`Zapis odcinka nieudany (HTTP ${res.status}) dla ${selectedShow.uuid}`);
-    }
-  } catch(e){ console.warn("Zapis odcinka nieudany (sieć):", e); }
+    refreshTrackerAfterEpisodeUpdate(await res.json());
+    return true;
+  } catch(e){
+    console.warn("Zapis odcinka nieudany:", e);
+    return false;
+  }
 }
 
 async function batchMarkEpisodes(showUuid, episodesList) {

@@ -223,6 +223,14 @@ def search_detail() -> ResponseReturnValue:
             if not total_seasons:
                 total_seasons = max(season_ep_counts) if season_ep_counts else 1
 
+        # Ostatni wyemitowany odcinek: „Oglądaj dalej” nie proponuje tego, czego jeszcze nie ma.
+        ostatni = det.get("last_episode_to_air") or {}
+        last_aired = (
+            {"season": ostatni["season_number"], "episode": ostatni["episode_number"]}
+            if ostatni.get("season_number") is not None and ostatni.get("episode_number") is not None
+            else None
+        )
+
         cast_list = []
         if "credits" in det and "cast" in det["credits"]:
             for c in det["credits"]["cast"][:10]:
@@ -260,6 +268,7 @@ def search_detail() -> ResponseReturnValue:
             "tmdb_id": det.get("id"),
             "status": det.get("status"),
             "season_ep_counts": season_ep_counts,
+            "last_aired": last_aired,
             "total_seasons": total_seasons,
             "total_episodes": total_episodes if total_episodes > 0 else det.get("number_of_episodes"),
             "source": "tmdb",

@@ -244,6 +244,7 @@ def test_search_detail_seriala_liczy_odcinki_w_sezonach(client, klucz, monkeypat
                     {"season_number": 2, "episode_count": 8},
                 ],
                 "number_of_episodes": 18,
+                "last_episode_to_air": {"season_number": 2, "episode_number": 3},
                 "credits": {"cast": [], "crew": []},
             }
         }
@@ -257,6 +258,8 @@ def test_search_detail_seriala_liczy_odcinki_w_sezonach(client, klucz, monkeypat
     # Klucze JSON są tekstami ({"1": 10}); frontend indeksuje obiekt numerem sezonu,
     # a JavaScript i tak rzutuje 1 -> "1", więc kontrakt jest spójny.
     assert body["season_ep_counts"] == {"1": 10, "2": 8}
+    # „Oglądaj dalej” nie może proponować odcinka, którego jeszcze nie wyemitowano.
+    assert body["last_aired"] == {"season": 2, "episode": 3}
     # Liczba sezonów MUSI być w odpowiedzi: okno dodawania buduje zakładki sezonów
     # z `detail.total_seasons || 1`, więc bez tego pola serial z 9 sezonami pokazywał
     # jedną zakładkę („mam do dyspozycji tylko jeden sezon i 6 odcinków"), a wpis

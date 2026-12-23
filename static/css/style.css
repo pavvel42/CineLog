@@ -2071,7 +2071,8 @@ body {
   background-color: currentColor;
 }
 
-.m3-wavy-progress.complete .m3-wavy-progress-track {
+.m3-wavy-progress.complete .m3-wavy-progress-track,
+.m3-wavy-progress[aria-valuenow="0"] .m3-wavy-progress-active {
   display: none;
 }
 
@@ -2745,6 +2746,148 @@ body {
 .m3-carousel-track::-webkit-scrollbar-thumb {
   background: var(--md-sys-color-outline-variant);
   border-radius: var(--md-corner-full);
+}
+
+/* Oglądaj dalej */
+#m3-continue-section {
+  gap: 4px;
+  min-width: 0;
+}
+
+#m3-continue-section[hidden] {
+  display: none;
+}
+
+.m3-continue-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
+}
+
+.m3-continue-card {
+  flex: 0 0 min(300px, 82vw);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 8px 16px;
+  scroll-snap-align: start;
+  border-radius: var(--md-corner-xl);
+  background-color: var(--md-sys-color-surface-container);
+  cursor: pointer;
+  transition: border-radius var(--md-motion-spatial-default), background-color var(--md-motion-effects-default);
+}
+
+.m3-continue-card:hover {
+  background-color: var(--md-sys-color-surface-container-high);
+}
+
+.m3-continue-card:active {
+  border-radius: var(--md-corner-xxl);
+}
+
+.m3-continue-image {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--md-corner-l-increased);
+}
+
+.m3-continue-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.m3-continue-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+}
+
+.m3-continue-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.m3-continue-open {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: none;
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.m3-continue-episode {
+  font-size: 0.875rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Kształt jest na tle, nie na przycisku: clip-path na przycisku uciąłby obwódkę fokusu */
+.m3-continue-check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--md-corner-full);
+  background: none;
+  color: var(--md-sys-color-on-primary);
+  cursor: pointer;
+}
+
+.m3-continue-check::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--md-shape-cookie-9);
+  background-color: var(--md-sys-color-primary);
+  transition: clip-path var(--md-motion-spatial-default), transform var(--md-motion-spatial-default);
+}
+
+.m3-continue-check:hover::before {
+  transform: rotate(40deg);
+}
+
+.m3-continue-check:active::before,
+.m3-continue-check:disabled::before {
+  clip-path: var(--md-shape-circle);
+}
+
+.m3-continue-check .material-symbols-rounded {
+  position: relative;
+}
+
+.m3-continue-card .m3-wavy-progress {
+  width: auto;
+  margin: 0 8px;
+}
+
+.m3-toast-action {
+  min-height: 48px;
+  margin: -12px -12px -12px 0;
+  padding: 0 12px;
+  border: none;
+  background: none;
+  color: var(--md-sys-color-inverse-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 /* 3. Recommendation Card (Modern Poster with Actions) */

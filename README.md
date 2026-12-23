@@ -30,6 +30,7 @@
 
 - 🎞️ **Biblioteka Filmów i Seriali**: Wygodne zarządzanie seansami (*Obejrzane*, *Do obejrzenia*), ocenianie w skali gwiazdkowej, ulubione oraz licznik ponownych seansów (*rewatch*).
 - 📺 **Śledzenie Odcinków (Episode Tracker)**: Intuicyjne oznaczanie obejrzanych sezonów i odcinków, statusy emisji (*w produkcji*, *zakończony*) oraz radar nadchodzących premier. Liczbę sezonów i odcinków tracker odświeża z TMDb przy każdym otwarciu serialu.
+- ▶️ **Oglądaj dalej**: Następny wyemitowany odcinek każdego serialu w trakcie, z odhaczaniem jednym dotknięciem i cofnięciem (wymaga klucza TMDb).
 - 📥 **Uniwersalny Importer**: 
   - 🎬 **Filmweb** (eksport CSV)
   - 💚 **Letterboxd** (eksport CSV)

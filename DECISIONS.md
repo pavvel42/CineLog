@@ -137,3 +137,11 @@ Decyzje sprzed założenia rejestru opisują wiadomości commitów (`git log`).
 - **Odrzucono:** `@material/web` (nowa zależność dla kilku elementów) oraz fale i kształty rysowane w JS.
 - **Dlaczego:** kolory i kształty mieściły się w M3, ale wszystkie elementy miały podobną wagę i brakowało wyraźnego punktu skupienia.
 - **Źródło:** `e2e/m3-ekspresja.spec.js`.
+
+## 2026-12-23 — „Oglądaj dalej” liczy następny odcinek z danych o emisji, poza biblioteką
+- **Wybrano:** pierwszy odcinek po najdalszym obejrzanym, tylko już wyemitowany (`last_episode_to_air` z TMDb), z pamięcią
+  podręczną na dobę w osobnym kluczu `localStorage`. Przy numeracji niezgodnej z TMDb serial jest pomijany.
+- **Odrzucono:** liczenie z samej biblioteki (4 z 204 seriali miały zapisane długości sezonów) oraz dopisywanie danych o emisji
+  do biblioteki (samo wejście w „Seriale” wywoływałoby zapis na Dysk).
+- **Dlaczego:** na bibliotece użytkownika reguła dała następny odcinek dla 60 z 69 seriali w trakcie, 9 było na bieżąco.
+- **Źródło:** `e2e/ogladaj-dalej.spec.js`.
