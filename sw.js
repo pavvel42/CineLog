@@ -1,13 +1,13 @@
 // CineLog Service Worker - Network-First / Stale-While-Revalidate Caching for PWA
-const CACHE_NAME = "cinelog-v10.61.0";
+const CACHE_NAME = "cinelog-v10.62.0";
 const STATIC_ASSETS = [
   "./",
   "manifest.json",
-  "static/css/style.css?v=10.61",
-  "static/dist/app.min.js?v=10.61",
-  "static/dist/drive_sync.min.js?v=10.61",
-  "static/js/theme_bootstrap.js?v=10.61",
-  "static/js/sw_register.js?v=10.61",
+  "static/css/style.css?v=10.62",
+  "static/dist/app.min.js?v=10.62",
+  "static/dist/drive_sync.min.js?v=10.62",
+  "static/js/theme_bootstrap.js?v=10.62",
+  "static/js/sw_register.js?v=10.62",
   "static/icons/icon-192.png",
   "static/icons/icon-512.png",
   "static/icons/icon-maskable.png",
@@ -40,7 +40,7 @@ self.addEventListener("activate", (evt) => {
   );
 });
 
-// Fetch Event - Network-First for JS modules & API, Cache-First for static assets
+// Fetch Event - Network-First for page, styles, JS & API, Stale-While-Revalidate for other assets
 self.addEventListener("fetch", (evt) => {
   const url = new URL(evt.request.url);
 
@@ -58,8 +58,9 @@ self.addEventListener("fetch", (evt) => {
     return; // bez respondWith: zwykłe żądanie sieciowe, bez zapisu w cache
   }
 
-  // Network-First for JS and APIs to ensure instant updates
-  if (url.pathname.endsWith(".js") || url.pathname.startsWith("/api/")) {
+  // Network-First dla strony, stylów, kodu i API. Strona i style muszą być tak samo świeże jak kod:
+  // brane z pamięci dawały po aktualizacji nowy ekran ze starym wyglądem. Pamięć zostaje na brak sieci.
+  if (evt.request.mode === "navigate" || /\.(js|css)$/.test(url.pathname) || url.pathname.startsWith("/api/")) {
     evt.respondWith(
       fetch(evt.request)
         .then((networkResponse) => {
@@ -74,7 +75,7 @@ self.addEventListener("fetch", (evt) => {
     return;
   }
 
-  // Stale-While-Revalidate for images, styles, fonts
+  // Stale-While-Revalidate for images, fonts
   evt.respondWith(
     caches.match(evt.request).then((cachedResponse) => {
       const fetchPromise = fetch(evt.request)

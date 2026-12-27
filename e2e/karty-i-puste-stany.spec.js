@@ -112,6 +112,30 @@ test.describe("Karty i puste stany", () => {
     await expect(page.locator("#m3-search-clear")).toBeHidden();
   });
 
+  for (const szerokosc of [320, 412, 1280]) {
+    test(`brak wyników: przyciski i teksty mają odstępy (${szerokosc} px)`, async ({ page }) => {
+      await otworz(page);
+      await page.setViewportSize({ width: szerokosc, height: 900 });
+      await page.locator("#m3-search-input").fill("hobbit");
+      const pusty = page.locator("#m3-movies-grid .m3-empty-state");
+      await expect(pusty).toBeVisible();
+      const o = await pusty.evaluate((e) => {
+        const r = (s) => e.querySelector(s).getBoundingClientRect();
+        const [a, b] = [...e.querySelectorAll("button")].map((x) => x.getBoundingClientRect());
+        return {
+          przyciski: a.top === b.top ? b.left - a.right : b.top - a.bottom,
+          naglowekOpis: r("p").top - r("h3").bottom,
+          opisPrzyciski: a.top - r("p").bottom,
+          nadmiar: e.scrollWidth - e.clientWidth,
+        };
+      });
+      expect(o.przyciski).toBeGreaterThanOrEqual(12);
+      expect(o.naglowekOpis).toBeGreaterThanOrEqual(12);
+      expect(o.opisPrzyciski).toBeGreaterThanOrEqual(24);
+      expect(o.nadmiar).toBeLessThanOrEqual(0);
+    });
+  }
+
   test("brak wyników przy serialach działa tak samo", async ({ page }) => {
     await otworz(page);
     await kliknij(page, "m3-mode-shows");
