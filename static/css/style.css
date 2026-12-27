@@ -344,6 +344,13 @@ body {
   }
 }
 
+/* Najwęższe telefony: bez tego górny pasek wystawał poza ekran */
+@media (max-width: 359px) {
+  .m3-mode-switcher-mobile .m3-mode-btn {
+    padding: 0 10px;
+  }
+}
+
 .m3-sheet-tabs .m3-mode-btn {
   min-width: 0;
   padding: 0 8px;

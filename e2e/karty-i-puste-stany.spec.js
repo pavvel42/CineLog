@@ -145,6 +145,34 @@ test.describe("Karty i puste stany", () => {
     await expect(page.locator("#m3-shows-grid .m3-card")).toHaveCount(1);
   });
 
+  test("średnia ocena bez żadnej oceny to „—”, a nie najniższa nota", async ({ page }) => {
+    await otworz(page, { szerokosc: 1280 });
+    const srednia = page.locator("#m3-stat-avg");
+    await expect(srednia).toHaveText("—");
+    await kliknij(page, "m3-btn-open-analytics");
+    for (const zakres of ["movies", "shows", "all"]) {
+      await kliknij(page, `m3-analytics-mode-${zakres}`);
+      await expect(page.locator("#m3-analytics-avg-rating")).toHaveText("—");
+    }
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#m3-sheet-analytics")).not.toHaveClass(/active/);
+    await kliknij(page, "m3-mode-shows");
+    await expect(page.locator("#m3-stats-heading")).toHaveText("Podsumowanie Seriali");
+    await expect(srednia).toHaveText("—");
+    await kliknij(page, "m3-mode-movies");
+    await film(page, "Film z opisem").locator(".m3-star").nth(3).click();
+    await expect(srednia).toHaveText("4,0★");
+  });
+
+  for (const szerokosc of [320, 360]) {
+    test(`górny pasek mieści się na ekranie ${szerokosc} px`, async ({ page }) => {
+      await otworz(page, { szerokosc });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      const uciete = await page.locator(".m3-mobile-actions button").evaluateAll((e) => e.filter((x) => x.scrollWidth > x.clientWidth || x.getBoundingClientRect().right > innerWidth).map((x) => x.id));
+      expect(uciete).toEqual([]);
+    });
+  }
+
   test("nagłówek premier na telefonie nie zajmuje ekranu", async ({ page }) => {
     await otworz(page);
     await page.evaluate(() => window.switchTab("upcoming"));

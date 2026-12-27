@@ -12,6 +12,13 @@ let m3YearlyChart = null;
 let m3GenresChart = null;
 let currentAnalyticsScope = "movies";
 
+/** Średnia z wystawionych ocen, np. „4,5★”; bez żadnej oceny „—”, bo „0,0★” wygląda jak najniższa nota. */
+function sredniaOcen(oceny) {
+  const wystawione = oceny.filter(o => o >= 1);
+  if (!wystawione.length) return "—";
+  return (wystawione.reduce((suma, o) => suma + o, 0) / wystawione.length).toFixed(1).replace(".", ",") + "★";
+}
+
 export function updateStats() {
   const elHeading = document.getElementById("m3-stats-heading");
   const elLabel1 = document.getElementById("m3-stat-label-1");
@@ -30,8 +37,7 @@ export function updateStats() {
     const total = moviesList.length;
     const watched = moviesList.filter(m => m.status === "watched").length;
     const favs = moviesList.filter(m => m.is_favorite).length;
-    const rated = moviesList.filter(m => m.rating !== null && m.rating >= 1);
-    const avg = rated.length > 0 ? (rated.reduce((sum, m) => sum + m.rating, 0) / rated.length).toFixed(1).replace(".", ",") : "0,0";
+    const avg = sredniaOcen(moviesList.map(m => m.rating));
     const totalMins = moviesWatchMinutes(moviesList);
 
     elHeading.innerText = "Podsumowanie Filmów";
@@ -41,15 +47,14 @@ export function updateStats() {
     if (elStat2) elStat2.innerText = watched;
     if (elLabel3) elLabel3.innerText = "Ulubione";
     if (elStat3) elStat3.innerText = favs;
-    if (elStatAvg) elStatAvg.innerText = avg + "★";
+    if (elStatAvg) elStatAvg.innerText = avg;
     if (elStatTime) elStatTime.innerText = formatWatchTimeMinutes(totalMins);
   } else {
     const showsList = Array.isArray(state.shows) ? state.shows.filter(Boolean) : [];
     const totalShows = showsList.length;
     const watching = showsList.filter(s => s.status === "watching").length;
     const totalEps = showsList.reduce((sum, s) => sum + (s.episodes_watched ? s.episodes_watched.length : (s.watched_count || 0)), 0);
-    const rated = showsList.filter(s => s.rating !== null && s.rating >= 1);
-    const avg = rated.length > 0 ? (rated.reduce((sum, s) => sum + s.rating, 0) / rated.length).toFixed(1).replace(".", ",") : "0,0";
+    const avg = sredniaOcen(showsList.map(s => s.rating));
     const totalMins = showsList.reduce((sum, s) => sum + showWatchMinutes(s), 0);
 
     elHeading.innerText = "Podsumowanie Seriali";
@@ -59,7 +64,7 @@ export function updateStats() {
     if (elStat2) elStat2.innerText = watching;
     if (elLabel3) elLabel3.innerText = "Obejrzane odcinki";
     if (elStat3) elStat3.innerText = totalEps;
-    if (elStatAvg) elStatAvg.innerText = avg + "★";
+    if (elStatAvg) elStatAvg.innerText = avg;
     if (elStatTime) elStatTime.innerText = formatWatchTimeMinutes(totalMins);
   }
 }
@@ -249,12 +254,10 @@ function renderAnalyticsSummaryCards(stats) {
   const elFav = document.getElementById("m3-analytics-fav-count");
   const elWatchlist = document.getElementById("m3-analytics-watchlist-count");
 
-  const avgRating = stats.allRatings.length > 0 ? (stats.allRatings.reduce((acc, r) => acc + r, 0) / stats.allRatings.length).toFixed(1).replace(".", ",") + "★" : "0,0★";
-
   if (elTotal) elTotal.innerText = stats.totalCount;
   if (elWatched) elWatched.innerText = stats.watchedCount;
   if (elTime) elTime.innerText = formatWatchTimeMinutes(stats.totalMinutes);
-  if (elAvg) elAvg.innerText = avgRating;
+  if (elAvg) elAvg.innerText = sredniaOcen(stats.allRatings);
   if (elFav) elFav.innerText = stats.favCount;
   if (elWatchlist) elWatchlist.innerText = stats.watchlistCount;
 }
