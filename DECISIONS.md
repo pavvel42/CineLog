@@ -154,3 +154,12 @@ Decyzje sprzed założenia rejestru opisują wiadomości commitów (`git log`).
   (samo wejście w zakładkę wywoływałoby zapis na Dysk).
 - **Dlaczego:** na liście „Do obejrzenia” użytkownika przed premierą były 2 filmy, a premier seriali 24.
 - **Źródło:** `e2e/premiery-filmowe.spec.js`.
+
+## 2026-12-29 — Premiery VOD: data krajowa albo wspólna data serwisu, plus nowości z abonamentów
+- **Wybrano:** „Wkrótce na VOD” bierze cyfrową datę z kraju użytkownika, a bez niej datę, którą ten sam światowy serwis podał
+  w co najmniej 3 krajach (karta ma dopisek „data światowa”). „Nowe na Twoich platformach” to filmy z ostatnich 45 dni
+  dostępne w zaznaczonych abonamentach.
+- **Odrzucono:** same daty krajowe (4 filmy na 90 dni) oraz daty amerykańskie bez warunku (w Polsce film bywa wtedy w kinie,
+  np. „Tabloid”: za granicą Netflix, u nas dystrybucja kinowa).
+- **Dlaczego:** TMDb prawie nie ma przyszłych polskich dat cyfrowych, ale dostępność w polskich abonamentach ma dobrą.
+- **Źródło:** `e2e/premiery-vod.spec.js`.

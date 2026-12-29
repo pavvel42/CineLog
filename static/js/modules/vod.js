@@ -970,6 +970,7 @@ export function initVodSettingsHandlers(onSettingsSaved) {
         hydrateVodCache();
       }
 
+      window.odswiezPremieryPoZmianieVod?.();
       showToastNotification("Zapisano preferencje VOD!");
       if (onSettingsSaved) onSettingsSaved();
     });

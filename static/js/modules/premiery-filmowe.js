@@ -4,8 +4,9 @@
 // Moduł tylko czyta bibliotekę; wyniki trzyma w osobnym kluczu localStorage, poza kopią na Dysku.
 // ==========================================================================
 
-import { state, fetchWithTimeout, poKilkaNaraz, taSamaPozycja, tmdbIdOf } from './state.js';
+import { state, poKilkaNaraz, taSamaPozycja, tmdbIdOf } from './state.js';
 import { getUserLanguage } from './vod.js';
+import { KINOWE, dataZa, zTmdb, skrot, najblizszyTermin } from './terminy-tmdb.js';
 
 const KLUCZ_PAMIECI = "cinelog_premiery_filmowe";
 const GODZINA = 3_600_000;
@@ -15,16 +16,8 @@ const DNI_KIN = 60;
 const LIMIT_KIN = 12;
 const NAJSLABSZA_LUBIANA = 3; // seria oceniona średnio niżej (w skali 1–5) nie jest polecana
 const PRZERWA_PO_BLEDZIE = 60_000;
-const KINOWE = [2, 3]; // typy premier TMDb: ograniczona i szeroka dystrybucja kinowa
 
 let ostatniBlad = { klucz: "", czas: 0 };
-
-/** Data RRRR-MM-DD w strefie użytkownika, przesunięta o `dni` od dziś. */
-function dataZa(dni) {
-  const d = new Date();
-  d.setDate(d.getDate() + dni);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 function wczytajPamiec() {
   try {
@@ -43,20 +36,6 @@ function zapiszPamiec(pamiec) {
     console.debug("CineLog: brak miejsca na pamięć premier filmowych", e);
   }
 }
-
-/** Odpowiedź TMDb albo `null`, gdy zapytanie się nie powiodło. */
-async function zTmdb(sciezka, klucz, parametry = {}) {
-  try {
-    const q = new URLSearchParams({ api_key: klucz, language: getUserLanguage(), ...parametry });
-    const res = await fetchWithTimeout(`https://api.themoviedb.org/3/${sciezka}?${q}`);
-    return res.ok ? await res.json() : null;
-  } catch (e) {
-    console.debug("CineLog: TMDb nie odpowiedział (premiery filmowe)", e);
-    return null;
-  }
-}
-
-const skrot = (f) => ({ tmdb_id: f.id, title: f.title, release_date: f.release_date, poster_path: f.poster_path || "" });
 
 async function pobierzKina(pamiec, klucz, odswiez) {
   const znacznik = `${state.userVodCountry}|${getUserLanguage()}`;
@@ -111,7 +90,7 @@ async function pobierzKolekcje(pamiec, klucz, odswiez) {
  * Pobiera premiery kinowe w kraju użytkownika i zapowiedzi serii, których filmy obejrzał.
  * @param {string} klucz klucz TMDb
  * @param {boolean} odswiez pomiń pamięć podręczną
- * @param {() => Promise<void>} poKinach wołane, gdy premiery kinowe są już dostępne (serie trwają dłużej)
+ * @param {() => Promise<void>} poKinach wołane, gdy premiery kinowe są już dostępne, a klucz działa (serie trwają dłużej)
  */
 export async function pobierzFilmySpozaBiblioteki(klucz, odswiez, poKinach) {
   const pamiec = wczytajPamiec();
@@ -151,18 +130,11 @@ export function filmySpozaBiblioteki() {
   return { kina, kontynuacje, datyKin: new Map((pamiec.kina?.filmy || []).map(f => [f.tmdb_id, f.release_date])) };
 }
 
-/** Najwcześniejsza premiera kinowa w kraju użytkownika, a bez niej data ogólna. */
-function dataWKraju(film) {
-  const kraj = (film.release_dates?.results || []).find(k => k.iso_3166_1 === state.userVodCountry);
-  const daty = (kraj?.release_dates || []).filter(p => KINOWE.includes(p.type)).map(p => String(p.release_date).slice(0, 10)).sort();
-  return daty[0] || film.release_date || "";
-}
-
 /**
  * Aktualne daty premier filmów z listy „Do obejrzenia”: premiery bywają przesuwane, a zapisana data
  * pochodzi z dnia dodania. Biblioteki nie zmienia.
  * @param {string} klucz klucz TMDb
- * @param {Map<string, string>} daty uuid → data RRRR-MM-DD; uzupełniane, już znanych filmów nie sprawdza
+ * @param {Map<string, {data: string, opis: string}>} daty uuid → termin; uzupełniane, już znanych filmów nie sprawdza
  */
 export async function aktualneDatyZListy(klucz, daty) {
   const odKiedy = dataZa(-365);
@@ -170,7 +142,7 @@ export async function aktualneDatyZListy(klucz, daty) {
     && (!m.release_date || m.release_date.slice(0, 10) >= odKiedy));
   await poKilkaNaraz(filmy, ZAPYTAN_NARAZ, async m => {
     const film = await zTmdb(`movie/${tmdbIdOf(m.tmdb_id)}`, klucz, { append_to_response: "release_dates" });
-    const data = film && dataWKraju(film);
-    if (data) daty.set(m.uuid, data);
+    const termin = film && najblizszyTermin(film);
+    if (termin?.data) daty.set(m.uuid, termin);
   });
 }
