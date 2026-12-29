@@ -163,3 +163,12 @@ Decyzje sprzed założenia rejestru opisują wiadomości commitów (`git log`).
   np. „Tabloid”: za granicą Netflix, u nas dystrybucja kinowa).
 - **Dlaczego:** TMDb prawie nie ma przyszłych polskich dat cyfrowych, ale dostępność w polskich abonamentach ma dobrą.
 - **Źródło:** `e2e/premiery-vod.spec.js`.
+
+## 2026-12-29 — Seriale spoza biblioteki w „Premierach”: debiuty i nowości z platform użytkownika
+- **Wybrano:** „Seriale wkrótce na VOD” (debiuty w 60 dni, wyłącznie seriale, których wszystkie stacje w TMDb to platformy
+  użytkownika) i „Nowe seriale na Twoich platformach” (debiuty z 45 dni dostępne w abonamentach). Obejrzane seriale z datą
+  nowego odcinka dochodzą do premier z biblioteki.
+- **Odrzucono:** nowe sezony seriali, których użytkownik nie zna (zakładkę zajęłyby wieloletnie serie w rodzaju „Chirurgów”),
+  oraz reality, talk-show, wiadomości i telenowele. Osobnej sekcji powrotów nie ma: z 89 obejrzanych seriali 87 jest zakończonych.
+- **Dlaczego:** TMDb nie podaje dat seriali dla krajów, ale serwisy światowe wydają je wszędzie tego samego dnia.
+- **Źródło:** `e2e/premiery-seriali.spec.js`.

@@ -6,11 +6,13 @@ import { openRecPreview } from './recommendations.js';
 import { dodajDoKolejki } from './quick-add.js';
 import { pobierzFilmySpozaBiblioteki, filmySpozaBiblioteki, aktualneDatyZListy } from './premiery-filmowe.js';
 import { pobierzPremieryVod, premieryVod } from './premiery-vod.js';
+import { kodOdcinka } from './premiery-seriali.js';
 import { opisVod } from './terminy-tmdb.js';
 
 let upcomingData = [];
 let upcomingFilter = "all";
 let isUpcomingLoading = false;
+let sprawdzoneSeriale = null; // uuid seriali z biblioteki, o które już pytaliśmy; `null` przed pierwszym wczytaniem
 const datyZListy = new Map(); // uuid filmu z listy → aktualny termin z TMDb: { data, opis }
 let wczytywanie = null; // trwające wczytanie seriali: { podpis, obietnica }
 let uzupelnianie = null; // ostatnie trwające uzupełnianie filmów: { podpis, obietnica }
@@ -24,6 +26,76 @@ const DNI_DUZEJ_KARTY = 90;
 
 // Ile seriali naraz sprawdzamy w TMDb: przy dużej bibliotece wszystkie zapytania w jednej chwili grożą odmową (HTTP 429).
 const ZAPYTAN_NARAZ = 6;
+
+const czekaNaOdcinek = (s) => ["watching", "watchlist", "w_trakcie", "planowane", "w trakcie"].includes((s?.status || "").toLowerCase());
+
+/** Najbliższy odcinek serialu z biblioteki w kształcie karty premiery albo `null`. */
+async function premieraSerialu(s, klucz) {
+  try {
+    let tmdbId = s.tmdb_id;
+    if (!tmdbId) {
+      const cleanTitle = s.title.replace(/\s*\([^)]*\)/g, "").trim();
+      const sRes = await fetch(`https://api.themoviedb.org/3/search/tv?api_key=${klucz}&query=${encodeURIComponent(cleanTitle)}&language=pl-PL`);
+      if (sRes.ok) {
+        const sData = await sRes.json();
+        // Tylko pewne trafienie (tytuł + rok). Wpisu biblioteki NIE nadpisujemy:
+        // podmiana identyfikatora na pierwszy lepszy wynik z wyszukiwania
+        // podstawiała później opis, obsadę i odcinki innego serialu.
+        const trafienie = wybierzTrafienieWTmdb(sData.results, s.title, s.year || s.release_year);
+        if (trafienie) tmdbId = trafienie.id;
+      }
+    }
+    if (!tmdbId) return null;
+
+    const r = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${klucz}&language=pl-PL`);
+    if (!r.ok) return null;
+    const detail = await r.json();
+    const odcinek = detail.next_episode_to_air;
+    const wspolne = {
+      id: s.uuid,
+      title: s.title,
+      media_type: "tv",
+      poster_url: naPlakat(detail.poster_path) || s.poster_url,
+      series_status: detail.status,
+      my_status: s.status
+    };
+    if (odcinek && odcinek.air_date) {
+      const kod = kodOdcinka(odcinek);
+      return {
+        ...wspolne,
+        release_date: odcinek.air_date,
+        days_left: Math.max(0, dniDo(odcinek.air_date)),
+        badge_type: "episode_airing",
+        episode_info: { season: odcinek.season_number, episode: odcinek.episode_number, code: kod, name: odcinek.name || "" },
+        status_label: odcinek.name ? `${kod} • ${odcinek.name}` : kod
+      };
+    }
+    if (detail.status === "Returning Series" || detail.status === "In Production") {
+      return { ...wspolne, release_date: "", days_left: 9999, badge_type: "in_production", episode_info: null, status_label: "Kolejny sezon zapowiedziany" };
+    }
+  } catch (e) { console.debug("CineLog: TMDb nie odpowiedział (najbliższy odcinek)", e); }
+  return null;
+}
+
+/** Seriale dodane albo wznowione po wczytaniu zakładki: pytamy tylko o nie, zamiast wczytywać wszystko od nowa. */
+async function dosprawdzSeriale() {
+  const klucz = localStorage.getItem("cinelog_tmdb_key");
+  if (!klucz || !sprawdzoneSeriale || isUpcomingLoading) return;
+  const nowe = state.shows.filter(s => czekaNaOdcinek(s) && !sprawdzoneSeriale.has(s.uuid));
+  if (!nowe.length) return;
+  nowe.forEach(s => sprawdzoneSeriale.add(s.uuid));
+  const premiery = (await poKilkaNaraz(nowe, ZAPYTAN_NARAZ, s => premieraSerialu(s, klucz))).filter(Boolean);
+  if (!premiery.length) return;
+  const swieze = new Set(premiery.map(p => p.id));
+  upcomingData = [...upcomingData.filter(i => !swieze.has(i.id)), ...premiery];
+  if (!isUpcomingLoading) renderUpcoming();
+}
+
+function odswiezWidok() {
+  if (isUpcomingLoading) return;
+  renderUpcoming();
+  dosprawdzSeriale();
+}
 
 export function loadUpcomingData(forceRefresh = false) {
   const podpis = podpisBiblioteki(localStorage.getItem("cinelog_tmdb_key"));
@@ -48,7 +120,6 @@ async function wczytajPremiery(forceRefresh) {
     `;
 
     try {
-      const today = new Date();
       const localKey = localStorage.getItem("cinelog_tmdb_key");
 
       let items = [];
@@ -65,80 +136,10 @@ async function wczytajPremiery(forceRefresh) {
 
       // 2. Client-side fallback for TV shows if Flask returned none
       const existingTvTitles = new Set(items.filter(i => i.media_type === "tv").map(i => i.title.toLowerCase().trim()));
-      const candidateShows = (state.shows || []).filter(s => {
-        const st = (s.status || "").toLowerCase();
-        return st === "watching" || st === "watchlist" || st === "w_trakcie" || st === "planowane" || st === "w trakcie";
-      });
+      const candidateShows = (state.shows || []).filter(czekaNaOdcinek);
 
       if (localKey && candidateShows.length > 0 && existingTvTitles.size === 0) {
-        const sprawdzone = await poKilkaNaraz(candidateShows, ZAPYTAN_NARAZ, async s => {
-          let tmdbId = s.tmdb_id;
-          try {
-            if (!tmdbId) {
-              const cleanTitle = s.title.replace(/\s*\([^)]*\)/g, "").trim();
-              const sRes = await fetch(`https://api.themoviedb.org/3/search/tv?api_key=${localKey}&query=${encodeURIComponent(cleanTitle)}&language=pl-PL`);
-              if (sRes.ok) {
-                const sData = await sRes.json();
-                // Tylko pewne trafienie (tytuł + rok). Wpisu biblioteki NIE nadpisujemy:
-                // podmiana identyfikatora na pierwszy lepszy wynik z wyszukiwania
-                // podstawiała później opis, obsadę i odcinki innego serialu.
-                const trafienie = wybierzTrafienieWTmdb(sData.results, s.title, s.year || s.release_year);
-                if (trafienie) tmdbId = trafienie.id;
-              }
-            }
-            if (!tmdbId) return null;
-
-            const r = await fetch(`https://api.themoviedb.org/3/tv/${tmdbId}?api_key=${localKey}&language=pl-PL`);
-            if (!r.ok) return null;
-            const detail = await r.json();
-            const nextEp = detail.next_episode_to_air;
-            const status = detail.status;
-            const poster = detail.poster_path ? `https://image.tmdb.org/t/p/w500${detail.poster_path}` : s.poster_url;
-
-            if (nextEp && nextEp.air_date) {
-              const targetDate = new Date(nextEp.air_date + "T00:00:00");
-              const diffTime = targetDate - today;
-              const daysLeft = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-              const epCode = `S${String(nextEp.season_number).padStart(2, '0')}E${String(nextEp.episode_number).padStart(2, '0')}`;
-              return {
-                id: s.uuid,
-                title: s.title,
-                media_type: "tv",
-                poster_url: poster,
-                release_date: nextEp.air_date,
-                days_left: daysLeft,
-                badge_type: "episode_airing",
-                episode_info: {
-                  season: nextEp.season_number,
-                  episode: nextEp.episode_number,
-                  code: epCode,
-                  name: nextEp.name || ""
-                },
-                status_label: nextEp.name ? `${epCode} • ${nextEp.name}` : epCode,
-                series_status: status,
-                my_status: s.status
-              };
-            } else if (status === "Returning Series" || status === "In Production") {
-              return {
-                id: s.uuid,
-                title: s.title,
-                media_type: "tv",
-                poster_url: poster,
-                release_date: "",
-                days_left: 9999,
-                badge_type: "in_production",
-                episode_info: null,
-                status_label: "Kolejny sezon zapowiedziany",
-                series_status: status,
-                my_status: s.status
-              };
-            }
-          } catch (err) {
-            return null;
-          }
-          return null;
-        });
-
+        const sprawdzone = await poKilkaNaraz(candidateShows, ZAPYTAN_NARAZ, s => premieraSerialu(s, localKey));
         const fetchedShows = sprawdzone.filter(Boolean);
         fetchedShows.forEach(fs => {
           if (!existingTvTitles.has(fs.title.toLowerCase().trim())) {
@@ -149,6 +150,7 @@ async function wczytajPremiery(forceRefresh) {
       }
 
       upcomingData = items;
+      sprawdzoneSeriale = new Set(candidateShows.map(s => s.uuid));
       if (localKey) uzupelnijFilmy(localKey, forceRefresh);
     } catch (err) {
       console.error("Upcoming fetch error:", err);
@@ -157,7 +159,7 @@ async function wczytajPremiery(forceRefresh) {
     }
   }
 
-  renderUpcoming();
+  odswiezWidok();
 }
 
 /**
@@ -217,12 +219,31 @@ function filmyZListy(terminy) {
   });
 }
 
-/** Pozycja spoza biblioteki w kształcie karty premiery; `spoza` włącza przycisk „+” i podgląd zamiast karty filmu. */
-const spozaBiblioteki = (film, opis) => ({
-  id: `tmdb-${film.tmdb_id}`,
+/** Seriale obejrzane do końca, które mają już datę nowego odcinka. */
+function powracajaceSeriale(powroty) {
+  const wgId = new Map(powroty.map(p => [p.tmdb_id, p]));
+  const pokazane = new Set(upcomingData.map(i => i.id));
+  return (state.shows || []).flatMap(s => {
+    const powrot = s?.status === "watched" && !pokazane.has(s.uuid) && wgId.get(tmdbIdOf(s.tmdb_id));
+    if (!powrot) return [];
+    return [{
+      id: s.uuid,
+      title: s.title,
+      media_type: "tv",
+      poster_url: s.poster_url,
+      release_date: powrot.release_date,
+      days_left: dniDo(powrot.release_date),
+      status_label: powrot.opis
+    }];
+  });
+}
+
+/** Pozycja spoza biblioteki w kształcie karty premiery; `spoza` włącza przycisk „+” i podgląd zamiast karty z biblioteki. */
+const spozaBiblioteki = (film, opis, rodzaj = "movie") => ({
+  id: `tmdb-${rodzaj}-${film.tmdb_id}`,
   tmdb_id: film.tmdb_id,
   title: film.title,
-  media_type: "movie",
+  media_type: rodzaj,
   poster_url: naPlakat(film.poster_path),
   release_date: film.release_date,
   days_left: dniDo(film.release_date),
@@ -231,28 +252,31 @@ const spozaBiblioteki = (film, opis) => ({
 });
 
 const wgTerminu = (a, b) => a.days_left - b.days_left;
+const odNajnowszych = (a, b) => b.days_left - a.days_left;
 
-/** Wszystko, co pokazuje zakładka: premiery z biblioteki oraz filmy spoza niej. */
+/** Wszystko, co pokazuje zakładka: premiery z biblioteki oraz filmy i seriale spoza niej. */
 function zbierzPremiery() {
   const { kina, kontynuacje, datyKin } = filmySpozaBiblioteki();
-  const { wkrotce, nowosci, terminy: terminyVod } = premieryVod(new Set([...kina, ...kontynuacje].map(f => f.tmdb_id)));
+  const { wkrotce, nowosci, terminy: terminyVod, debiuty, noweSeriale, powroty } = premieryVod(new Set([...kina, ...kontynuacje].map(f => f.tmdb_id)));
   const terminy = new Map([
     ...terminyVod.map(f => [f.tmdb_id, { data: f.release_date, opis: opisVod(f) }]),
     ...[...datyKin].map(([id, data]) => [id, { data, opis: "Premiera kinowa" }])
   ]);
   return {
-    zBiblioteki: [...upcomingData, ...filmyZListy(terminy)].sort(wgTerminu),
+    zBiblioteki: [...upcomingData, ...powracajaceSeriale(powroty), ...filmyZListy(terminy)].sort(wgTerminu),
     kina: kina.map(f => spozaBiblioteki(f, "Premiera kinowa")).sort(wgTerminu),
     kontynuacje: kontynuacje.map(f => spozaBiblioteki(f, `Kontynuacja: ${f.po}`)).sort(wgTerminu),
     vod: wkrotce.map(f => spozaBiblioteki(f, opisVod(f))).sort(wgTerminu),
-    nowosci: nowosci.map(f => spozaBiblioteki(f, opisVod(f))).sort((a, b) => b.days_left - a.days_left)
+    nowosci: nowosci.map(f => spozaBiblioteki(f, opisVod(f))).sort(odNajnowszych),
+    debiuty: debiuty.map(s => spozaBiblioteki(s, opisVod(s), "tv")).sort(wgTerminu),
+    noweSeriale: noweSeriale.map(s => spozaBiblioteki(s, opisVod(s), "tv")).sort(odNajnowszych)
   };
 }
 
 function pokazLiczniki(premiery) {
-  const seriale = premiery.zBiblioteki.filter(i => i.media_type === "tv").length;
-  const wszystkie = Object.values(premiery).flat().length;
-  Object.entries({ all: wszystkie, tv: seriale, movie: wszystkie - seriale }).forEach(([rodzaj, ile]) => {
+  const wszystkie = Object.values(premiery).flat();
+  const seriale = wszystkie.filter(i => i.media_type === "tv").length;
+  Object.entries({ all: wszystkie.length, tv: seriale, movie: wszystkie.length - seriale }).forEach(([rodzaj, ile]) => {
     const el = document.getElementById(`m3-upcoming-count-${rodzaj}`);
     if (el) el.innerText = ile;
   });
@@ -313,7 +337,9 @@ function renderUpcoming() {
   const kontynuacje = premiery.kontynuacje.filter(pasuje);
   const vod = premiery.vod.filter(pasuje);
   const nowosci = premiery.nowosci.filter(pasuje);
-  const spoza = [...kina, ...vod, ...nowosci, ...kontynuacje];
+  const debiuty = premiery.debiuty.filter(pasuje);
+  const noweSeriale = premiery.noweSeriale.filter(pasuje);
+  const spoza = [...kina, ...vod, ...nowosci, ...kontynuacje, ...debiuty, ...noweSeriale];
 
   if (filtered.length + spoza.length === 0) {
     contentEl.innerHTML = `
@@ -421,8 +447,10 @@ function renderUpcoming() {
   html += createSection(dniNajblizszej <= 7 ? "Także w tym tygodniu" : "W tym tygodniu", "local_fire_department", thisWeek);
   html += createSection(dniNajblizszej >= 8 && dniNajblizszej <= 30 ? "Także w tym miesiącu" : "W tym miesiącu", "calendar_view_month", thisMonth);
   html += createSection("Wkrótce w kinach", "local_movies", kina);
-  html += createSection("Wkrótce na VOD", "live_tv", vod);
-  html += createSection("Nowe na Twoich platformach", "new_releases", nowosci);
+  html += createSection("Filmy wkrótce na VOD", "live_tv", vod);
+  html += createSection("Seriale wkrótce na VOD", "tv", debiuty);
+  html += createSection("Nowe filmy na Twoich platformach", "new_releases", nowosci);
+  html += createSection("Nowe seriale na Twoich platformach", "new_releases", noweSeriale);
   html += createSection("Kontynuacje filmów, które znasz", "movie_filter", kontynuacje);
   html += createSection("Później", "hourglass_empty", future);
   html += createSection("Zapowiedziane / W produkcji (Data do potwierdzenia)", "precision_manufacturing", inProd);
@@ -439,7 +467,7 @@ function renderUpcoming() {
         e.stopPropagation();
         dodaj.disabled = true;
         await dodajDoKolejki(film);
-        renderUpcoming();
+        odswiezWidok();
       });
       return;
     }
@@ -599,7 +627,7 @@ export function initUpcomingFilters() {
 }
 
 window.loadUpcomingData = loadUpcomingData;
-window.odswiezWidokPremier = () => { if (!isUpcomingLoading) renderUpcoming(); };
+window.odswiezWidokPremier = odswiezWidok;
 window.odswiezPremieryPoZmianieVod = () => {
   if (!kluczFilmow) return;
   datyZListy.clear();

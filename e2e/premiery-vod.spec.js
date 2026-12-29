@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// TMDb ma mało polskich dat cyfrowych, więc „Wkrótce na VOD” uzupełniają oryginały serwisów,
+// TMDb ma mało polskich dat cyfrowych, więc „Filmy wkrótce na VOD” uzupełniają oryginały serwisów,
 // które mają tę samą datę w wielu krajach. Film z polską datą kinową nie może tam trafić.
 const dzien = (za) => {
   const d = new Date();
@@ -48,6 +48,7 @@ async function otworz(page, { filmy = [{ uuid: "m-7", title: "Już w bibliotece"
     const url = new URL(route.request().url());
     zapytania.push(url);
     const [, , rodzaj, id] = url.pathname.split("/");
+    if (rodzaj === "discover" && id === "tv") return route.fulfill({ json: { results: [] } });
     if (rodzaj === "discover") {
       const ktore = url.searchParams.get("with_release_type") === "4" ? WKROTCE : url.searchParams.get("with_watch_providers") ? NOWE : [];
       return route.fulfill({ json: { results: FILMY.filter((f) => ktore.includes(f.id)).map(skrot) } });
@@ -60,13 +61,13 @@ async function otworz(page, { filmy = [{ uuid: "m-7", title: "Już w bibliotece"
 
 const sekcja = (page, tytul) => page.locator(".m3-upcoming-section").filter({ has: page.locator(".m3-upcoming-section-header", { hasText: tytul }) });
 const karta = (page, tytul) => page.locator(".m3-upcoming-card", { hasText: tytul });
-const WKROTCE_VOD = "Wkrótce na VOD";
-const NOWE_VOD = "Nowe na Twoich platformach";
+const WKROTCE_VOD = "Filmy wkrótce na VOD";
+const NOWE_VOD = "Nowe filmy na Twoich platformach";
 
 test.describe("Premiery filmów na VOD", () => {
   test.use({ serviceWorkers: "block" });
 
-  test("„Wkrótce na VOD”: polska data albo wspólna data oryginału, bez filmów kinowych i cudzych platform", async ({ page }) => {
+  test("„Filmy wkrótce na VOD”: polska data albo wspólna data oryginału, bez filmów kinowych i cudzych platform", async ({ page }) => {
     await otworz(page);
     await expect(sekcja(page, WKROTCE_VOD).locator(".m3-upcoming-title")).toHaveText(["Polska data", "Oryginał Netflixa", '<img src=x onerror="window.__xss=1">']);
     await expect(karta(page, "Polska data").locator(".m3-upcoming-subtitle")).toHaveText("HBO Max");
@@ -75,7 +76,7 @@ test.describe("Premiery filmów na VOD", () => {
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
   });
 
-  test("„Nowe na Twoich platformach”: najnowsze najpierw, z nazwą serwisu i bez ujemnego odliczania", async ({ page }) => {
+  test("„Nowe filmy na Twoich platformach”: najnowsze najpierw, z nazwą serwisu i bez ujemnego odliczania", async ({ page }) => {
     const zapytania = await otworz(page);
     await expect(sekcja(page, NOWE_VOD).locator(".m3-upcoming-title")).toHaveText(["Dzisiejszy", "Świeżak"]);
     await expect(karta(page, "Świeżak").locator(".m3-upcoming-subtitle")).toHaveText("Netflix");

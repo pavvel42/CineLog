@@ -47,6 +47,7 @@ async function otworz(page, { filmy = FILMY, seriale = [], klucz = true, odmowa 
     zapytania.push(url);
     if (odmowa) return route.fulfill({ status: 401, json: { status_code: 7 } });
     const [, , rodzaj, id] = url.pathname.split("/");
+    if (rodzaj === "discover" && id === "tv") return route.fulfill({ json: { results: [] } });
     if (rodzaj === "discover") return route.fulfill({ json: { results: /2\|3/.test(url.searchParams.get("with_release_type")) ? KINA : [] } });
     if (rodzaj === "collection") return route.fulfill({ json: { id: Number(id), parts: KOLEKCJE[id] || [] } });
     if (rodzaj === "tv") return route.fulfill({ json: { id: Number(id), status: "Returning Series", next_episode_to_air: { air_date: dzien(2), season_number: 1, episode_number: 2, name: "" } } });

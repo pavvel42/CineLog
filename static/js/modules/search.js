@@ -193,9 +193,9 @@ function setPreviewConfirmState(detail, detectedType, dataPremieryPozycji) {
     if (confirmBtnText) confirmBtnText.innerText = "Zaktualizuj w bibliotece";
     showToastNotification(`ℹ️ Pozycja („${detail.title}”) jest już w bibliotece. Możesz zaktualizować status lub ocenę.`, "info");
   } else {
-    // Filmu przed premierą nie dało się jeszcze obejrzeć. Data z pozycji (premiera w kraju) bywa późniejsza niż ogólna.
+    // Pozycji przed premierą nie dało się jeszcze obejrzeć. Data z pozycji (premiera w kraju) bywa późniejsza niż ogólna.
     const dzis = localTimestamp().slice(0, 10);
-    const przedPremiera = detectedType === "movie" && [detail.release_date, dataPremieryPozycji].some(d => d && d > dzis);
+    const przedPremiera = [detail.release_date, dataPremieryPozycji].some(d => d && d > dzis);
     setConfirmedStatus(przedPremiera ? "watchlist" : "watched");
     setAddRating(null);
     if (confirmBtnText) confirmBtnText.innerText = "Dodaj do mojej listy";
@@ -862,6 +862,7 @@ function upsertShowInLibrary(odpowiedz, sheetAdd) {
   if (state.mode === "shows") renderShows();
   updateStats();
   saveLocalDatabase();
+  window.odswiezWidokPremier?.();
   if (window.updateAiCardBadges) {
     window.updateAiCardBadges(savedShow.title, savedShow.tmdb_id, savedShow.status, savedShow, "series");
   }

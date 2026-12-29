@@ -1,13 +1,14 @@
 // ==========================================================================
-// CineLog - daty premier filmów z TMDb: zapytania i wybór daty dla kraju użytkownika
+// CineLog - premiery z TMDb: zapytania, platformy użytkownika i wybór daty dla jego kraju
 // ==========================================================================
 
-import { state, fetchWithTimeout } from './state.js';
-import { getUserLanguage } from './vod.js';
+import { state, fetchWithTimeout, poKilkaNaraz } from './state.js';
+import { getUserLanguage, TMDB_GLOBAL_VOD_MAP } from './vod.js';
 
 export const KINOWE = [2, 3]; // typy premier TMDb: ograniczona i szeroka dystrybucja kinowa
 export const CYFROWA = 4;
 const KRAJOW_DLA_DATY_SWIATOWEJ = 3;
+export const ZAPYTAN_NARAZ = 6;
 
 /** Nazwa platformy z ustawień VOD → jak TMDb zapisuje ją w uwadze do daty i jak ją pokazujemy. */
 const SERWISY = {
@@ -25,7 +26,14 @@ const SERWISY = {
   "MUBI": { wzor: /\bmubi\b/i, nazwa: "MUBI" }
 };
 // Te serwisy wypuszczają własne filmy tego samego dnia na całym świecie.
-const SWIATOWE = ["Netflix", "HBO Max", "Disney Plus", "Amazon Prime Video", "Apple TV"];
+export const SWIATOWE = ["Netflix", "HBO Max", "Disney Plus", "Amazon Prime Video", "Apple TV"];
+
+/** Platformy zaznaczone w ustawieniach VOD i ich identyfikatory dostawców w TMDb. */
+export const platformy = () => state.userVodSubscriptions || [];
+const idPlatformy = (serwis) => (TMDB_GLOBAL_VOD_MAP[serwis] || "").split("|").filter(Boolean);
+export const idMoichPlatform = () => platformy().flatMap(idPlatformy);
+/** Pierwsza platforma użytkownika, która ma tytuł w abonamencie. */
+export const mojaPlatforma = (dostawcy) => platformy().find(p => dostawcy.some(d => idPlatformy(p).includes(String(d.provider_id)))) || "";
 
 export const nazwaSerwisu = (serwis) => SERWISY[serwis]?.nazwa || serwis;
 const serwisZUwagi = (uwaga) => Object.keys(SERWISY).find(s => SERWISY[s].wzor.test(String(uwaga || "").trim())) || "";
@@ -47,6 +55,30 @@ export async function zTmdb(sciezka, klucz, parametry = {}) {
     console.debug("CineLog: TMDb nie odpowiedział (premiery filmowe)", e);
     return null;
   }
+}
+
+/** Tytuł nieprzetłumaczony, z literami spoza alfabetu łacińskiego (np. telugu w Polsce). */
+const nieczytelnyTytul = (f) => f.title === f.original_title && /(?!\p{Script=Latin})\p{L}/u.test(f.title)
+  && !getUserLanguage().startsWith(f.original_language);
+
+/** Pozycja z `discover`: serial dostaje te same nazwy pól co film. */
+const jakFilm = (f) => (f.name ? { ...f, title: f.name, original_title: f.original_name, release_date: f.first_air_date } : f);
+
+/**
+ * Pozycje z list `discover` ze szczegółami; `pelna` mówi, czy żadne zapytanie nie zawiodło.
+ * @param {(object|null)[]} listy odpowiedzi `discover`
+ * @param {string} klucz klucz TMDb
+ * @param {"movie"|"tv"} rodzaj
+ */
+export async function zeSzczegolami(listy, klucz, rodzaj) {
+  const pozycje = new Map(listy.flatMap(l => l?.results || []).map(jakFilm)
+    .filter(f => f.id && f.title && !nieczytelnyTytul(f)).map(f => [f.id, f]));
+  const dodatki = rodzaj === "movie" ? "release_dates,watch/providers" : "watch/providers";
+  const szczegoly = await poKilkaNaraz([...pozycje.values()], ZAPYTAN_NARAZ, async f => {
+    const s = await zTmdb(`${rodzaj}/${f.id}`, klucz, { append_to_response: dodatki });
+    return s && { ...f, release_dates: s.release_dates, networks: s.networks || [], dostawcy: s["watch/providers"]?.results?.[state.userVodCountry]?.flatrate || [] };
+  });
+  return { pelna: listy.every(Boolean) && szczegoly.every(Boolean), pozycje: szczegoly.filter(Boolean) };
 }
 
 export const skrot = (f) => ({ tmdb_id: f.id, title: f.title, release_date: f.release_date, poster_path: f.poster_path || "" });

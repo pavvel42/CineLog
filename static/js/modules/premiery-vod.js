@@ -1,47 +1,34 @@
 // ==========================================================================
-// CineLog - premiery filmów na VOD: zapowiedzi i nowości na platformach użytkownika
+// CineLog - premiery VOD: zapowiedzi i nowości na platformach użytkownika oraz ich wspólna pamięć
 // Wyniki są w osobnym kluczu localStorage, poza biblioteką i kopią na Dysku.
 // ==========================================================================
 
 import { state, poKilkaNaraz, taSamaPozycja } from './state.js';
-import { getUserLanguage, TMDB_GLOBAL_VOD_MAP } from './vod.js';
-import { CYFROWA, dataZa, zTmdb, skrot, terminVod, minionaDataVod } from './terminy-tmdb.js';
+import { getUserLanguage } from './vod.js';
+import { CYFROWA, ZAPYTAN_NARAZ, dataZa, zTmdb, zeSzczegolami, skrot, platformy, idMoichPlatform, mojaPlatforma, terminVod, minionaDataVod } from './terminy-tmdb.js';
+import { pobierzDebiuty, pobierzNoweSeriale, pobierzPowroty } from './premiery-seriali.js';
 
 const KLUCZ_PAMIECI = "cinelog_premiery_vod";
+const WERSJA_PAMIECI = 2; // 2: doszły seriale
 const WAZNOSC = 12 * 3_600_000;
-const ZAPYTAN_NARAZ = 6;
 const DNI_NAPRZOD = 60;
 const DNI_NOWOSCI = 45;
 const LIMIT = 12;
 // Kraje z najpełniejszymi datami cyfrowymi w TMDb: stąd bierzemy kandydatów, których w danych krajowych brakuje.
 const KRAJE_ZRODLOWE = ["US", "GB", "DE"];
 
-const platformy = () => state.userVodSubscriptions || [];
-const idPlatformy = (serwis) => (TMDB_GLOBAL_VOD_MAP[serwis] || "").split("|").filter(Boolean);
 const znacznik = () => [state.userVodCountry, getUserLanguage(), ...[...platformy()].sort()].join("|");
+
+const PUSTA = { znacznik: "", czas: 0, wkrotce: [], nowosci: [], debiuty: [], noweSeriale: [], powroty: [] };
 
 function wczytajPamiec() {
   try {
     const p = JSON.parse(localStorage.getItem(KLUCZ_PAMIECI) || "{}");
-    return { znacznik: p.znacznik || "", czas: p.czas || 0, wkrotce: p.wkrotce || [], nowosci: p.nowosci || [] };
+    return p.wersja === WERSJA_PAMIECI ? { ...PUSTA, ...p } : PUSTA;
   } catch (e) {
     console.debug("CineLog: nieczytelna pamięć premier VOD", e);
-    return { znacznik: "", czas: 0, wkrotce: [], nowosci: [] };
+    return PUSTA;
   }
-}
-
-/** Film bez tytułu w języku użytkownika, zapisany pismem, którego ten język nie używa (np. telugu w Polsce). */
-const nieczytelnyTytul = (f) => f.title === f.original_title && !/\p{Script=Latin}|\d/u.test(f.title)
-  && !getUserLanguage().startsWith(f.original_language);
-
-/** Lista filmów ze szczegółami; `pelna` mówi, czy żadne zapytanie nie zawiodło. */
-async function zeSzczegolami(listy, klucz) {
-  const filmy = new Map(listy.flatMap(l => l?.results || []).filter(f => f.id && f.title && !nieczytelnyTytul(f)).map(f => [f.id, f]));
-  const szczegoly = await poKilkaNaraz([...filmy.values()], ZAPYTAN_NARAZ, async f => {
-    const s = await zTmdb(`movie/${f.id}`, klucz, { append_to_response: "release_dates,watch/providers" });
-    return s && { ...f, release_dates: s.release_dates, dostawcy: s["watch/providers"]?.results?.[state.userVodCountry]?.flatrate || [] };
-  });
-  return { pelna: listy.every(Boolean) && szczegoly.every(Boolean), filmy: szczegoly.filter(Boolean) };
 }
 
 async function pobierzWkrotce(klucz) {
@@ -55,10 +42,10 @@ async function pobierzWkrotce(klucz) {
     sort_by: "popularity.desc",
     include_adult: "false"
   }));
-  const { pelna, filmy } = await zeSzczegolami(listy, klucz);
+  const { pelna, pozycje } = await zeSzczegolami(listy, klucz, "movie");
   return {
     pelna,
-    filmy: filmy.flatMap(f => {
+    pozycje: pozycje.flatMap(f => {
       const t = terminVod(f);
       return t && t.data <= dataZa(DNI_NAPRZOD) ? [{ ...skrot(f), release_date: t.data, serwis: t.serwis, swiatowa: t.swiatowa }] : [];
     })
@@ -66,8 +53,8 @@ async function pobierzWkrotce(klucz) {
 }
 
 async function pobierzNowosci(klucz) {
-  const id = platformy().flatMap(idPlatformy);
-  if (!id.length) return { pelna: true, filmy: [] };
+  const id = idMoichPlatform();
+  if (!id.length) return { pelna: true, pozycje: [] };
   const lista = await zTmdb("discover/movie", klucz, {
     watch_region: state.userVodCountry,
     with_watch_monetization_types: "flatrate",
@@ -77,11 +64,11 @@ async function pobierzNowosci(klucz) {
     sort_by: "popularity.desc",
     include_adult: "false"
   });
-  const { pelna, filmy } = await zeSzczegolami([lista], klucz);
+  const { pelna, pozycje } = await zeSzczegolami([lista], klucz, "movie");
   return {
     pelna,
-    filmy: filmy.flatMap(f => {
-      const serwis = platformy().find(p => f.dostawcy.some(d => idPlatformy(p).includes(String(d.provider_id))));
+    pozycje: pozycje.flatMap(f => {
+      const serwis = mojaPlatforma(f.dostawcy);
       return serwis ? [{ ...skrot(f), release_date: minionaDataVod(f) || f.release_date, serwis, swiatowa: false }] : [];
     })
   };
@@ -96,12 +83,22 @@ export async function pobierzPremieryVod(klucz, odswiez) {
   const biezacy = znacznik();
   const pamiec = wczytajPamiec();
   if (!odswiez && pamiec.znacznik === biezacy && Date.now() - pamiec.czas < WAZNOSC) return;
-  const [wkrotce, nowosci] = await Promise.all([pobierzWkrotce(klucz), pobierzNowosci(klucz)]);
-  const pelna = wkrotce.pelna && nowosci.pelna;
+  const [wkrotce, nowosci, debiuty, noweSeriale, powroty] = await Promise.all(
+    [pobierzWkrotce, pobierzNowosci, pobierzDebiuty, pobierzNoweSeriale, pobierzPowroty].map(pobierz => pobierz(klucz))
+  );
+  const pelna = [wkrotce, nowosci, debiuty, noweSeriale, powroty].every(w => w.pelna);
   if (!pelna && pamiec.znacznik === biezacy && pamiec.czas) return; // niepełny wynik nie zastępuje pełnego
   try {
-    // Niepełny wynik pokazujemy, ale bez daty ważności, więc następne otwarcie spróbuje ponownie.
-    localStorage.setItem(KLUCZ_PAMIECI, JSON.stringify({ znacznik: biezacy, czas: pelna ? Date.now() : 0, wkrotce: wkrotce.filmy, nowosci: nowosci.filmy }));
+    localStorage.setItem(KLUCZ_PAMIECI, JSON.stringify({
+      wersja: WERSJA_PAMIECI,
+      znacznik: biezacy,
+      czas: pelna ? Date.now() : 0, // niepełny wynik pokazujemy, ale następne otwarcie spróbuje ponownie
+      wkrotce: wkrotce.pozycje,
+      nowosci: nowosci.pozycje,
+      debiuty: debiuty.pozycje,
+      noweSeriale: noweSeriale.pozycje,
+      powroty: powroty.pozycje
+    }));
   } catch (e) {
     console.debug("CineLog: brak miejsca na pamięć premier VOD", e);
   }
@@ -110,18 +107,24 @@ export async function pobierzPremieryVod(klucz, odswiez) {
 /**
  * Premiery VOD z pamięci podręcznej (bez zapytań), tylko z platform zaznaczonych w ustawieniach.
  * @param {Set<number>} pominiete identyfikatory TMDb filmów pokazanych już w innej sekcji
- * @returns {{wkrotce: object[], nowosci: object[], terminy: object[]}} `terminy` to wszystkie zapowiedzi,
- *   także filmów, które są już w bibliotece
+ * @returns {{wkrotce: object[], nowosci: object[], terminy: object[], debiuty: object[], noweSeriale: object[], powroty: object[]}}
+ *   `terminy` to wszystkie zapowiedzi filmów, także tych z biblioteki; `powroty` to obejrzane seriale z datą nowego odcinka
  */
 export function premieryVod(pominiete) {
   const pamiec = wczytajPamiec();
   const mojKraj = pamiec.znacznik.startsWith(`${state.userVodCountry}|`);
-  const wybierz = (filmy) => (mojKraj ? filmy : []).filter(f => !f.serwis || platformy().includes(f.serwis));
-  const nowe = (filmy) => filmy.filter(f => !pominiete.has(f.tmdb_id) && !state.movies.some(m => taSamaPozycja(m, f)));
+  const wybierz = (pozycje) => (mojKraj ? pozycje : []).filter(f => !f.serwis || platformy().includes(f.serwis));
+  const nowe = (pozycje, biblioteka) => pozycje.filter(f => !biblioteka.some(m => taSamaPozycja(m, f)));
+  const przed = (f) => f.release_date >= dataZa(0);
+  const po = (f) => f.release_date <= dataZa(0);
 
-  const terminy = wybierz(pamiec.wkrotce).filter(f => f.release_date >= dataZa(0));
-  const wkrotce = nowe(terminy).slice(0, LIMIT);
-  const zapowiedziane = new Set(wkrotce.map(f => f.tmdb_id));
-  const nowosci = nowe(wybierz(pamiec.nowosci)).filter(f => f.release_date <= dataZa(0) && !zapowiedziane.has(f.tmdb_id)).slice(0, LIMIT);
-  return { wkrotce, nowosci, terminy };
+  const terminy = wybierz(pamiec.wkrotce).filter(przed);
+  const wkrotce = nowe(terminy, state.movies).filter(f => !pominiete.has(f.tmdb_id)).slice(0, LIMIT);
+  const zapowiedziane = new Set([...pominiete, ...wkrotce.map(f => f.tmdb_id)]);
+  const nowosci = nowe(wybierz(pamiec.nowosci), state.movies).filter(f => po(f) && !zapowiedziane.has(f.tmdb_id)).slice(0, LIMIT);
+
+  const debiuty = nowe(wybierz(pamiec.debiuty), state.shows).filter(przed).slice(0, LIMIT);
+  const zadebiutuja = new Set(debiuty.map(f => f.tmdb_id));
+  const noweSeriale = nowe(wybierz(pamiec.noweSeriale), state.shows).filter(f => po(f) && !zadebiutuja.has(f.tmdb_id)).slice(0, LIMIT);
+  return { wkrotce, nowosci, terminy, debiuty, noweSeriale, powroty: pamiec.powroty.filter(przed) };
 }
