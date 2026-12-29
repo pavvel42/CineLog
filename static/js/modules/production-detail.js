@@ -87,6 +87,8 @@ function mapTmdbDetailToPreview(tData, item, tmdbType, imdbId, plot) {
     title: tData.title || tData.name || item.title,
     original_title: tData.original_title || tData.original_name || item.original_title || "",
     year: (tData.release_date || tData.first_air_date || item.year || "").substring(0, 4),
+    // Pełna data: bez niej film przed premierą dostawał „1 stycznia” albo żadnej daty i znikał z zakładki „Premiery”.
+    release_date: tData.release_date || item.release_date || "",
     type: tmdbType === "tv" ? "series" : "movie",
     genre: (tData.genres || []).map(g => g.name).join(", "),
     director: (tData.credits && tData.credits.crew) ? (tData.credits.crew.find(c => c.job === "Director")?.name || "") : "",

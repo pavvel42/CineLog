@@ -1,37 +1,36 @@
-import { state, getGradientForTitle, apiFetch, wybierzTrafienieWTmdb, escapeHtml, safeUrl, bibliotekaNaSerwerze, odmien } from './state.js';
+import { state, getGradientForTitle, apiFetch, wybierzTrafienieWTmdb, escapeHtml, safeUrl, bibliotekaNaSerwerze, odmien, poKilkaNaraz, tmdbIdOf, getActiveEnvMode } from './state.js';
 import { showToastNotification } from './ui.js';
 import { openMovieDetail } from './movies.js';
 import { openEpisodeTracker } from './shows.js';
+import { openRecPreview } from './recommendations.js';
+import { dodajDoKolejki } from './quick-add.js';
+import { pobierzFilmySpozaBiblioteki, filmySpozaBiblioteki, aktualneDatyZListy } from './premiery-filmowe.js';
 
 let upcomingData = [];
 let upcomingFilter = "all";
 let isUpcomingLoading = false;
+const datyZListy = new Map(); // uuid filmu z listy → aktualna data premiery z TMDb
+let wczytywanie = null; // trwające wczytanie seriali: { podpis, obietnica }
+let uzupelnianie = null; // ostatnie trwające uzupełnianie filmów: { podpis, obietnica }
+
+/** Start aplikacji otwiera zakładkę dwa razy; ten sam podpis oznacza, że trwające wczytanie wystarczy. */
+const podpisBiblioteki = (klucz) => [getActiveEnvMode(), klucz || "", state.movies.length, state.shows.length].join("|");
+
+// Dalsza premiera z biblioteki nie dostaje dużej karty, gdy obok są filmy, które wchodzą za kilka dni.
+const DNI_DUZEJ_KARTY = 90;
 
 // Ile seriali naraz sprawdzamy w TMDb: przy dużej bibliotece wszystkie zapytania w jednej chwili grożą odmową (HTTP 429).
 const ZAPYTAN_NARAZ = 6;
 
-/**
- * Wykonuje zadanie dla każdego elementu, najwyżej `naraz` jednocześnie. Kolejność wyników = kolejność elementów.
- * @template T, W
- * @param {T[]} elementy
- * @param {number} naraz
- * @param {(element: T) => Promise<W>} zadanie
- * @returns {Promise<W[]>}
- */
-async function poKilkaNaraz(elementy, naraz, zadanie) {
-  const wyniki = new Array(elementy.length);
-  let nastepny = 0;
-  const pracownik = async () => {
-    while (nastepny < elementy.length) {
-      const nr = nastepny++;
-      wyniki[nr] = await zadanie(elementy[nr]);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(naraz, elementy.length) }, pracownik));
-  return wyniki;
+export function loadUpcomingData(forceRefresh = false) {
+  const podpis = podpisBiblioteki(localStorage.getItem("cinelog_tmdb_key"));
+  if (!forceRefresh && wczytywanie?.podpis === podpis) return wczytywanie.obietnica;
+  const biezace = { podpis, obietnica: wczytajPremiery(forceRefresh) };
+  wczytywanie = biezace;
+  return biezace.obietnica.finally(() => { if (wczytywanie === biezace) wczytywanie = null; });
 }
 
-export async function loadUpcomingData(forceRefresh = false) {
+async function wczytajPremiery(forceRefresh) {
   const contentEl = document.getElementById("m3-upcoming-content");
   if (!contentEl) return;
 
@@ -47,7 +46,6 @@ export async function loadUpcomingData(forceRefresh = false) {
 
     try {
       const today = new Date();
-      const todayStr = today.toISOString().split("T")[0];
       const localKey = localStorage.getItem("cinelog_tmdb_key");
 
       let items = [];
@@ -62,40 +60,7 @@ export async function loadUpcomingData(forceRefresh = false) {
         } catch (e) { console.debug("CineLog: radar premier z backendu niedostępny", e); }
       }
 
-      // 2. Always ensure all watchlist movies from client state.movies are present (e.g. Avatar 4, 5, etc.)
-      const existingMovieIds = new Set(items.filter(i => i.media_type === "movie").map(i => i.id || i.title));
-      (state.movies || []).forEach(m => {
-        const st = (m.status || "").toLowerCase();
-        if (st === "watchlist" || st === "planowane" || st === "do obejrzenia") {
-          const rd = m.release_date || (m.release_year ? `${m.release_year}-12-31` : null);
-          if (rd) {
-            try {
-              const targetDate = new Date(rd.substring(0, 10) + "T00:00:00");
-              const diffTime = targetDate - today;
-              const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-              if (daysLeft >= 0 && !existingMovieIds.has(m.uuid) && !existingMovieIds.has(m.title)) {
-                existingMovieIds.add(m.uuid);
-                existingMovieIds.add(m.title);
-                items.push({
-                  id: m.uuid,
-                  title: m.title,
-                  media_type: "movie",
-                  poster_url: m.poster_url,
-                  release_date: rd.substring(0, 10),
-                  days_left: daysLeft,
-                  badge_type: "movie_premiere",
-                  status_label: "Premiera kinowa / VOD",
-                  episode_info: null,
-                  series_status: null,
-                  my_status: m.status
-                });
-              }
-            } catch (err) { console.debug("CineLog: radar premier: nieprawidłowa data premiery", err); }
-          }
-        }
-      });
-
-      // 3. Client-side fallback for TV shows if Flask returned none
+      // 2. Client-side fallback for TV shows if Flask returned none
       const existingTvTitles = new Set(items.filter(i => i.media_type === "tv").map(i => i.title.toLowerCase().trim()));
       const candidateShows = (state.shows || []).filter(s => {
         const st = (s.status || "").toLowerCase();
@@ -180,8 +145,8 @@ export async function loadUpcomingData(forceRefresh = false) {
         });
       }
 
-      items.sort((a, b) => a.days_left - b.days_left);
       upcomingData = items;
+      if (localKey) uzupelnijFilmy(localKey, forceRefresh);
     } catch (err) {
       console.error("Upcoming fetch error:", err);
     } finally {
@@ -189,19 +154,94 @@ export async function loadUpcomingData(forceRefresh = false) {
     }
   }
 
-  const allCount = upcomingData.length;
-  const tvCount = upcomingData.filter(i => i.media_type === "tv").length;
-  const movieCount = upcomingData.filter(i => i.media_type === "movie").length;
-
-  const countAllEl = document.getElementById("m3-upcoming-count-all");
-  const countTvEl = document.getElementById("m3-upcoming-count-tv");
-  const countMovieEl = document.getElementById("m3-upcoming-count-movie");
-
-  if (countAllEl) countAllEl.innerText = allCount;
-  if (countTvEl) countTvEl.innerText = tvCount;
-  if (countMovieEl) countMovieEl.innerText = movieCount;
-
   renderUpcoming();
+}
+
+/**
+ * Filmy dochodzą w tle: seriale są już widoczne, a sprawdzenie dużej biblioteki trwa kilkanaście sekund.
+ * Uzupełnienia idą po kolei, więc następne korzysta z pamięci zapisanej przez poprzednie.
+ */
+function uzupelnijFilmy(klucz, odswiez) {
+  const podpis = podpisBiblioteki(klucz);
+  if (uzupelnianie?.podpis === podpis) return;
+  const poprzednie = uzupelnianie?.obietnica;
+  const biezace = { podpis };
+  uzupelnianie = biezace;
+  biezace.obietnica = Promise.resolve(poprzednie).then(() => pobierzFilmy(klucz, odswiez)).finally(() => {
+    if (uzupelnianie === biezace) uzupelnianie = null;
+  });
+}
+
+async function pobierzFilmy(klucz, odswiez) {
+  const pokaz = () => { if (!isUpcomingLoading) renderUpcoming(); };
+  if (odswiez) datyZListy.clear();
+  try {
+    await pobierzFilmySpozaBiblioteki(klucz, odswiez, async () => {
+      pokaz();
+      await aktualneDatyZListy(klucz, datyZListy);
+      pokaz();
+    });
+    pokaz();
+  } catch (e) { console.warn("CineLog: nie udało się uzupełnić premier filmowych", e); }
+}
+
+const dniDo = (data) => Math.ceil((naDate(data) - new Date()) / 86_400_000) || 0;
+
+const naPlakat = (sciezka) => (sciezka ? `https://image.tmdb.org/t/p/w500${sciezka}` : "");
+
+/** Filmy z listy „Do obejrzenia”, które mają premierę przed sobą. */
+function filmyZListy(datyKin) {
+  const zSerwera = new Set(upcomingData.filter(i => i.media_type === "movie").flatMap(i => [i.id, i.title]));
+  return (state.movies || []).filter(Boolean).flatMap(m => {
+    const st = (m.status || "").toLowerCase();
+    if (st !== "watchlist" && st !== "planowane" && st !== "do obejrzenia") return [];
+    if (zSerwera.has(m.uuid) || zSerwera.has(m.title)) return [];
+    const data = String(datyZListy.get(m.uuid) || datyKin.get(tmdbIdOf(m.tmdb_id)) || m.release_date || (m.release_year ? `${m.release_year}-12-31` : "")).slice(0, 10);
+    if (!isIsoDate(data) || dniDo(data) < 0) return [];
+    return [{
+      id: m.uuid,
+      title: m.title,
+      media_type: "movie",
+      poster_url: m.poster_url,
+      release_date: data,
+      days_left: dniDo(data),
+      status_label: "Premiera kinowa / VOD"
+    }];
+  });
+}
+
+/** Pozycja spoza biblioteki w kształcie karty premiery; `spoza` włącza przycisk „+” i podgląd zamiast karty filmu. */
+const spozaBiblioteki = (film, opis) => ({
+  id: `tmdb-${film.tmdb_id}`,
+  tmdb_id: film.tmdb_id,
+  title: film.title,
+  media_type: "movie",
+  poster_url: naPlakat(film.poster_path),
+  release_date: film.release_date,
+  days_left: dniDo(film.release_date),
+  status_label: opis,
+  spoza: true
+});
+
+const wgTerminu = (a, b) => a.days_left - b.days_left;
+
+/** Wszystko, co pokazuje zakładka: premiery z biblioteki oraz filmy spoza niej. */
+function zbierzPremiery() {
+  const { kina, kontynuacje, datyKin } = filmySpozaBiblioteki();
+  return {
+    zBiblioteki: [...upcomingData, ...filmyZListy(datyKin)].sort(wgTerminu),
+    kina: kina.map(f => spozaBiblioteki(f, "Premiera kinowa")).sort(wgTerminu),
+    kontynuacje: kontynuacje.map(f => spozaBiblioteki(f, `Kontynuacja: ${f.po}`)).sort(wgTerminu)
+  };
+}
+
+function pokazLiczniki({ zBiblioteki, kina, kontynuacje }) {
+  const seriale = zBiblioteki.filter(i => i.media_type === "tv").length;
+  const wszystkie = zBiblioteki.length + kina.length + kontynuacje.length;
+  Object.entries({ all: wszystkie, tv: seriale, movie: wszystkie - seriale }).forEach(([rodzaj, ile]) => {
+    const el = document.getElementById(`m3-upcoming-count-${rodzaj}`);
+    if (el) el.innerText = ile;
+  });
 }
 
 const naDate = (dateStr) => new Date(`${dateStr}T00:00:00`);
@@ -251,13 +291,14 @@ function renderUpcoming() {
   const contentEl = document.getElementById("m3-upcoming-content");
   if (!contentEl) return;
 
-  const filtered = upcomingData.filter(it => {
-    if (upcomingFilter === "tv" && it.media_type !== "tv") return false;
-    if (upcomingFilter === "movie" && it.media_type !== "movie") return false;
-    return true;
-  });
+  const premiery = zbierzPremiery();
+  pokazLiczniki(premiery);
+  const pasuje = it => upcomingFilter === "all" || it.media_type === upcomingFilter;
+  const filtered = premiery.zBiblioteki.filter(pasuje);
+  const kina = premiery.kina.filter(pasuje);
+  const kontynuacje = premiery.kontynuacje.filter(pasuje);
 
-  if (filtered.length === 0) {
+  if (filtered.length + kina.length + kontynuacje.length === 0) {
     contentEl.innerHTML = `
       <div style="text-align: center; padding: 60px 24px; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-xl); border: 1px solid var(--md-sys-color-outline-variant); max-width: 650px; margin: 20px auto;">
         <div style="width: 56px; height: 56px; border-radius: var(--md-corner-l); background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
@@ -283,7 +324,8 @@ function renderUpcoming() {
   }
 
   // Najbliższa premiera z datą dostaje dużą kartę i nie powtarza się na liście niżej.
-  const najblizsza = filtered.find(i => i.days_left >= 0 && i.days_left < 9999);
+  const granica = kina.length + kontynuacje.length > 0 ? DNI_DUZEJ_KARTY : 9998;
+  const najblizsza = filtered.find(i => i.days_left >= 0 && i.days_left <= granica);
   const reszta = filtered.filter(i => i !== najblizsza);
   const thisWeek = reszta.filter(i => i.days_left >= 0 && i.days_left <= 7);
   const thisMonth = reszta.filter(i => i.days_left >= 8 && i.days_left <= 30);
@@ -313,6 +355,10 @@ function renderUpcoming() {
     const safeTitle = escapeHtml(it.title);
     const posterHtml = plakatHtml(it);
 
+    const dodajHtml = it.spoza
+      ? `<button type="button" class="m3-upcoming-add" aria-label="Dodaj „${safeTitle}” do listy Do obejrzenia" title="Dodaj do listy Do obejrzenia"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>`
+      : "";
+
     return `
       <div class="m3-upcoming-card" data-id="${escapeHtml(it.id)}" data-type="${escapeHtml(it.media_type)}" data-title="${safeTitle}">
         ${posterHtml}
@@ -325,8 +371,9 @@ function renderUpcoming() {
             <div class="m3-upcoming-title" title="${safeTitle}">${safeTitle}</div>
             <div class="m3-upcoming-subtitle">${escapeHtml(it.status_label || '')}</div>
           </div>
-          <div>
+          <div class="m3-upcoming-footer">
             ${countdownBadge}
+            ${dodajHtml}
           </div>
         </div>
       </div>
@@ -354,12 +401,27 @@ function renderUpcoming() {
   const dniNajblizszej = najblizsza ? najblizsza.days_left : Infinity;
   html += createSection(dniNajblizszej <= 7 ? "Także w tym tygodniu" : "W tym tygodniu", "local_fire_department", thisWeek);
   html += createSection(dniNajblizszej >= 8 && dniNajblizszej <= 30 ? "Także w tym miesiącu" : "W tym miesiącu", "calendar_view_month", thisMonth);
+  html += createSection("Wkrótce w kinach", "local_movies", kina);
+  html += createSection("Kontynuacje filmów, które znasz", "movie_filter", kontynuacje);
   html += createSection("Później", "hourglass_empty", future);
   html += createSection("Zapowiedziane / W produkcji (Data do potwierdzenia)", "precision_manufacturing", inProd);
 
   contentEl.innerHTML = html;
 
+  const spozaWgId = new Map([...kina, ...kontynuacje].map(f => [f.id, f]));
   contentEl.querySelectorAll(".m3-upcoming-card").forEach(card => {
+    const film = spozaWgId.get(card.getAttribute("data-id"));
+    if (film) {
+      card.addEventListener("click", () => openRecPreview(film));
+      const dodaj = card.querySelector(".m3-upcoming-add");
+      dodaj.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        dodaj.disabled = true;
+        await dodajDoKolejki(film);
+        renderUpcoming();
+      });
+      return;
+    }
     card.addEventListener("click", () => {
       const type = card.getAttribute("data-type");
       const title = card.getAttribute("data-title");
@@ -424,12 +486,14 @@ function nextDayIcs(isoDate) {
 }
 
 function exportCalendarICS() {
-  if (!upcomingData || upcomingData.length === 0) {
+  // Kalendarz dostaje tylko premiery z biblioteki; kina i kontynuacje to propozycje.
+  const premiery = zbierzPremiery().zBiblioteki;
+  if (premiery.length === 0) {
     showToastNotification("Brak nadchodzących premier do wyeksportowania.", "info");
     return;
   }
 
-  const validItems = upcomingData.filter(it => it.release_date && isIsoDate(it.release_date));
+  const validItems = premiery.filter(it => it.release_date && isIsoDate(it.release_date));
   if (validItems.length === 0) {
     showToastNotification("Brak pozycji z potwierdzoną dokładną datą premiery.", "info");
     return;
@@ -514,5 +578,6 @@ export function initUpcomingFilters() {
 }
 
 window.loadUpcomingData = loadUpcomingData;
+window.odswiezWidokPremier = () => { if (!isUpcomingLoading) renderUpcoming(); };
 window.exportCalendarICS = exportCalendarICS;
 

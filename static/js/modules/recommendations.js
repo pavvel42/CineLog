@@ -285,7 +285,7 @@ export async function renderPreviewVod(title, mediaType, tmdbId = null) {
   }
 }
 
-async function openRecPreview(item) {
+export async function openRecPreview(item) {
   const isSeries = item.type === "series" || item.media_type === "tv";
 
   const sheetAdd = document.getElementById("m3-sheet-add");
@@ -305,6 +305,7 @@ async function openRecPreview(item) {
       tmdb_id: item.tmdb_id || item.id,
       title: item.title,
       year: item.year || (item.release_date ? item.release_date.substring(0, 4) : ""),
+      release_date: item.release_date || "",
       type: isSeries ? "series" : "movie",
       poster_url: item.poster_url || "",
       overview: item.overview || item.plot || ""

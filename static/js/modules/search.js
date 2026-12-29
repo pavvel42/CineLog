@@ -182,7 +182,7 @@ function renderPreAddEpisodesGrid() {
   }
 }
 
-function setPreviewConfirmState(detail, detectedType) {
+function setPreviewConfirmState(detail, detectedType, dataPremieryPozycji) {
   const existing = findDuplicateInLibrary(detail.title, detectedType, tmdbIdOf(detail.tmdb_id) || tmdbIdOf(detail.id));
   const confirmBtn = document.querySelector("#m3-confirm-add-form button[type='submit']");
   const confirmBtnText = confirmBtn ? (confirmBtn.querySelector("span:not(.material-symbols-rounded)") || confirmBtn) : null;
@@ -193,7 +193,10 @@ function setPreviewConfirmState(detail, detectedType) {
     if (confirmBtnText) confirmBtnText.innerText = "Zaktualizuj w bibliotece";
     showToastNotification(`ℹ️ Pozycja („${detail.title}”) jest już w bibliotece. Możesz zaktualizować status lub ocenę.`, "info");
   } else {
-    setConfirmedStatus("watched");
+    // Filmu przed premierą nie dało się jeszcze obejrzeć. Data z pozycji (premiera w kraju) bywa późniejsza niż ogólna.
+    const dzis = localTimestamp().slice(0, 10);
+    const przedPremiera = detectedType === "movie" && [detail.release_date, dataPremieryPozycji].some(d => d && d > dzis);
+    setConfirmedStatus(przedPremiera ? "watchlist" : "watched");
     setAddRating(null);
     if (confirmBtnText) confirmBtnText.innerText = "Dodaj do mojej listy";
   }
@@ -249,7 +252,7 @@ export async function selectProductionDetail(item) {
     const detectedType = detail.type === "series" ? "series" : (searchType === "series" ? "series" : "movie");
     setConfirmedType(detectedType);
 
-    setPreviewConfirmState(detail, detectedType);
+    setPreviewConfirmState(detail, detectedType, item.release_date);
 
     document.getElementById("m3-preview-title").innerText = detail.title;
     document.getElementById("m3-preview-year").innerText = detail.year || '';
@@ -718,12 +721,15 @@ async function saveMovieToBackend(payload) {
   return null;
 }
 
+const dataPremiery = (film) => film.release_date || film.released || (film.year ? `${String(film.year).substring(0, 4)}-01-01` : null);
+
 function buildLocalMovie(currentPreviewData, status, rating) {
   const movie = {
     uuid: `movie_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
     title: currentPreviewData.title,
     original_title: currentPreviewData.original_title || currentPreviewData.title,
     year: currentPreviewData.year || "",
+    release_date: dataPremiery(currentPreviewData),
     genre: currentPreviewData.genre || "",
     director: currentPreviewData.director || "",
     cast: currentPreviewData.cast || "",
@@ -763,6 +769,7 @@ function upsertMovieInLibrary(odpowiedz, sheetAdd) {
   if (state.mode === "movies") renderMovies();
   updateStats();
   saveLocalDatabase();
+  window.odswiezWidokPremier?.();
   if (window.updateAiCardBadges) {
     window.updateAiCardBadges(savedMovie.title, savedMovie.tmdb_id, savedMovie.status, savedMovie, "movie");
   }
@@ -773,7 +780,7 @@ async function addMovieFromPreview(currentPreviewData, status, rating, sheetAdd)
   const payload = {
     title: currentPreviewData.title,
     poster_url: currentPreviewData.poster_url,
-    release_date: currentPreviewData.released || (currentPreviewData.year ? `${currentPreviewData.year.substring(0, 4)}-01-01` : null),
+    release_date: dataPremiery(currentPreviewData),
     status: status,
     rating: rating,
     tmdb_id: tmdbIdOf(currentPreviewData.tmdb_id) || tmdbIdOf(currentPreviewData.id),

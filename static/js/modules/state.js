@@ -157,6 +157,27 @@ export function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
 }
 
 /**
+ * Wykonuje zadanie dla każdego elementu, najwyżej `naraz` jednocześnie. Kolejność wyników = kolejność elementów.
+ * @template T, W
+ * @param {T[]} elementy
+ * @param {number} naraz
+ * @param {(element: T) => Promise<W>} zadanie
+ * @returns {Promise<W[]>}
+ */
+export async function poKilkaNaraz(elementy, naraz, zadanie) {
+  const wyniki = new Array(elementy.length);
+  let nastepny = 0;
+  const pracownik = async () => {
+    while (nastepny < elementy.length) {
+      const nr = nastepny++;
+      wyniki[nr] = await zadanie(elementy[nr]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(naraz, elementy.length) }, pracownik));
+  return wyniki;
+}
+
+/**
  * Jedno wejście do własnego backendu (/api/*): nagłówki z kluczami BYOK, limit
  * czasu i sprawdzenie statusu w jednym miejscu. Wcześniej każde wywołanie robiło
  * to po swojemu — część nie wysyłała klucza wcale, a mutacje ignorowały błąd

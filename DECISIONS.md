@@ -145,3 +145,12 @@ Decyzje sprzed założenia rejestru opisują wiadomości commitów (`git log`).
   do biblioteki (samo wejście w „Seriale” wywoływałoby zapis na Dysk).
 - **Dlaczego:** na bibliotece użytkownika reguła dała następny odcinek dla 60 z 69 seriali w trakcie, 9 było na bieżąco.
 - **Źródło:** `e2e/ogladaj-dalej.spec.js`.
+
+## 2026-12-29 — Filmy w „Premierach” także spoza biblioteki, jako osobne sekcje
+- **Wybrano:** sekcje „Wkrótce w kinach” (TMDb `discover` dla kraju użytkownika, 60 dni, najwyżej 12) i „Kontynuacje filmów,
+  które znasz” (serie TMDb obejrzanych filmów, bez serii ocenionych średnio poniżej 3). Wyniki są w osobnym kluczu
+  `localStorage`, a do biblioteki film trafia dopiero po „+”. Eksport `.ics` obejmuje tylko bibliotekę.
+- **Odrzucono:** ukrywanie albo limitowanie seriali oraz dopisywanie nowych dat premier do biblioteki
+  (samo wejście w zakładkę wywoływałoby zapis na Dysk).
+- **Dlaczego:** na liście „Do obejrzenia” użytkownika przed premierą były 2 filmy, a premier seriali 24.
+- **Źródło:** `e2e/premiery-filmowe.spec.js`.
