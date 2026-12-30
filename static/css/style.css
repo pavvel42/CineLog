@@ -1028,21 +1028,6 @@ body {
   color: var(--md-sys-color-on-error-container);
 }
 
-/* Chip filtra M3: 32 dp, rogi 8 dp, wybrany bez obrysu */
-.m3-chip.m3-filter-chip {
-  min-height: 32px;
-  border-radius: var(--md-corner-s);
-  background-color: transparent;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.m3-chip.m3-filter-chip.active {
-  background-color: var(--md-sys-color-secondary-container);
-  border-color: transparent;
-  color: var(--md-sys-color-on-secondary-container);
-}
-
 /* Movies & Shows Grid */
 .m3-grid {
   display: grid;
@@ -2317,8 +2302,7 @@ body {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.m3-upcoming-header-actions,
-.m3-upcoming-filters {
+.m3-upcoming-header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2334,18 +2318,6 @@ body {
   .m3-upcoming-header-text p,
   .m3-upcoming-header-actions .m3-chip-label {
     display: none;
-  }
-
-  /* Liczniki w filtrach muszą być widoczne w całości */
-  .m3-upcoming-filters {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .m3-upcoming-filters .m3-chip {
-    flex-shrink: 0;
-    gap: 4px;
-    padding: 0 8px;
   }
 }
 

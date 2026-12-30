@@ -83,9 +83,9 @@ test.describe("Ekspresja M3", () => {
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
     await expect(page.locator(".m3-upcoming-card:not(.m3-upcoming-hero)")).toHaveCount(1);
 
-    await page.locator("#m3-upcoming-filter-tv").click();
+    await kliknij(page, "m3-mode-shows");
     await expect(karta).toHaveCount(0);
-    await page.locator("#m3-upcoming-filter-all").click();
+    await kliknij(page, "m3-mode-movies");
     await karta.click();
     await expect(page.locator(".m3-bottom-sheet.active #m3-detail-plot")).toBeVisible();
   });

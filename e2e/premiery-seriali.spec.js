@@ -92,17 +92,13 @@ test.describe("Premiery seriali spoza biblioteki", () => {
     await expect(sekcja(page, WKROTCE)).toContainText("Polska produkcja");
   });
 
-  test("„Nowe seriale na Twoich platformach” i liczniki filtrów", async ({ page }) => {
+  test("„Nowe seriale na Twoich platformach” podają serwis i dni od debiutu", async ({ page }) => {
     await otworz(page);
     await expect(sekcja(page, NOWE).locator(".m3-upcoming-title")).toHaveText(["Nowość HBO"]);
     await expect(karta(page, "Nowość HBO").locator(".m3-upcoming-subtitle")).toHaveText("HBO Max");
     await expect(karta(page, "Nowość HBO").locator(".m3-countdown-badge")).toContainText("4 dni temu");
-    await expect(page.locator("#m3-upcoming-count-tv")).toHaveText("6");
-    await expect(page.locator("#m3-upcoming-count-movie")).toHaveText("0");
-    await page.locator("#m3-upcoming-filter-movie").click();
-    await expect(sekcja(page, NOWE)).toHaveCount(0);
-    await page.locator("#m3-upcoming-filter-tv").click();
-    await expect(sekcja(page, NOWE)).toBeVisible();
+    await expect(page.locator(".m3-upcoming-card")).toHaveCount(6);
+    await expect(page.locator('.m3-upcoming-card[data-type="movie"]')).toHaveCount(0);
   });
 
   test("obejrzany serial wraca, gdy TMDb zna datę nowego sezonu, mimo zapisanego statusu „Ended”", async ({ page }) => {

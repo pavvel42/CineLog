@@ -30,7 +30,7 @@ const KINA = [
   { id: 952, title: "Już po premierze", release_date: dzien(-2), poster_path: null },
 ];
 
-async function otworz(page, { filmy = FILMY, seriale = [], klucz = true, odmowa = false, szerokosc = 1280 } = {}) {
+async function otworz(page, { filmy = FILMY, seriale = [], klucz = true, odmowa = false, wstrzymane = null, szerokosc = 1280 } = {}) {
   const zapytania = [];
   await page.setViewportSize({ width: szerokosc, height: 900 });
   await page.addInitScript(({ baza, klucz }) => {
@@ -42,9 +42,10 @@ async function otworz(page, { filmy = FILMY, seriale = [], klucz = true, odmowa 
     if (klucz) localStorage.setItem("cinelog_tmdb_key", "klucz-testowy");
   }, { baza: { updated_at: "2026-12-01T10:00:00.000Z", movies: filmy, shows: seriale }, klucz });
   await page.route("**/api/**", (r) => r.abort());
-  await page.route((url) => url.hostname === "api.themoviedb.org", (route) => {
+  await page.route((url) => url.hostname === "api.themoviedb.org", async (route) => {
     const url = new URL(route.request().url());
     zapytania.push(url);
+    await wstrzymane;
     if (odmowa) return route.fulfill({ status: 401, json: { status_code: 7 } });
     const [, , rodzaj, id] = url.pathname.split("/");
     if (rodzaj === "discover" && id === "tv") return route.fulfill({ json: { results: [] } });
@@ -73,12 +74,38 @@ test.describe("Filmy w nadchodzących premierach", () => {
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
     expect(zapytania.find((u) => u.pathname.includes("discover")).searchParams.get("region")).toBe("PL");
 
-    await expect(page.locator(".m3-upcoming-hero")).toContainText("Serial");
-    await expect(page.locator("#m3-upcoming-count-movie")).toHaveText("4");
-    await expect(page.locator("#m3-upcoming-count-all")).toHaveText("5");
-    await page.locator("#m3-upcoming-filter-tv").click();
-    await expect(sekcja(page, KINO)).toHaveCount(0);
-    await page.locator("#m3-upcoming-filter-movie").click();
+  });
+
+  test("o rodzaju premier decyduje tryb Filmy/Seriale, a jego zmiana zostawia w zakładce", async ({ page }) => {
+    await otworz(page, { seriale: [{ uuid: "s-1", title: "Serial z biblioteki", tmdb_id: 5, status: "watching", episodes_watched: [] }] });
+    const zakladka = page.locator("#m3-upcoming-container");
+    const karty = page.locator(".m3-upcoming-card");
+    await expect(sekcja(page, KINO)).toBeVisible();
+    await expect(page.locator(".m3-upcoming-hero")).toContainText("Przesunięty");
+    await expect(page.locator('.m3-upcoming-card[data-type="tv"]')).toHaveCount(0);
+    await expect(zakladka.getByRole("button", { name: /^(Wszystkie|Seriale|Filmy)/ })).toHaveCount(0);
+    await expect(page.locator("#m3-upcoming-opis")).toContainText("premiery kinowe");
+
+    await page.locator("#m3-mode-shows").click();
+    await expect(zakladka).toBeVisible();
+    await expect(karty).toHaveCount(1);
+    await expect(page.locator(".m3-upcoming-hero")).toContainText("Serial z biblioteki");
+    await expect(page.locator("#m3-upcoming-opis")).toContainText("odcinki");
+    await expect(page.locator("#m3-nav-shows .m3-nav-item.active")).toHaveAttribute("data-tab", "upcoming");
+
+    await page.locator("#m3-mode-movies").click();
+    await expect(sekcja(page, KINO)).toBeVisible();
+    await expect(page.locator('.m3-upcoming-card[data-type="tv"]')).toHaveCount(0);
+  });
+
+  test("dopóki filmy się wczytują, zakładka nie twierdzi, że nic nie ma", async ({ page }) => {
+    let wypusc;
+    await otworz(page, { filmy: [], wstrzymane: new Promise((r) => { wypusc = r; }) });
+    const tresc = page.locator("#m3-upcoming-content");
+    await expect(tresc).toContainText("Sprawdzam premiery");
+    await page.waitForTimeout(700);
+    await expect(tresc).toContainText("Sprawdzam premiery");
+    wypusc();
     await expect(sekcja(page, KINO)).toBeVisible();
   });
 
@@ -157,15 +184,6 @@ test.describe("Filmy w nadchodzących premierach", () => {
       await otworz(page, { szerokosc });
       await expect(sekcja(page, KINO)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-      // Liczniki dwucyfrowe, jak w prawdziwej bibliotece, przy każdym wybranym filtrze.
-      for (const filtr of ["all", "tv", "movie"]) {
-        await page.locator(`#m3-upcoming-filter-${filtr}`).click();
-        const uciete = await page.locator(".m3-upcoming-filters .m3-chip").evaluateAll((e) => {
-          e.forEach((x) => { x.querySelector("[id*=count]").textContent = "88"; });
-          return e.filter((x) => { const s = x.querySelector(":scope > span:last-child"); return s.scrollWidth > s.clientWidth || x.getBoundingClientRect().right > innerWidth; }).map((x) => x.id);
-        });
-        expect(uciete).toEqual([]);
-      }
       const guzik = await sekcja(page, KINO).getByRole("button").first().boundingBox();
       expect(Math.min(guzik.width, guzik.height)).toBeGreaterThanOrEqual(40);
     });

@@ -117,23 +117,29 @@ test.describe("P2: radar premier nie wykonuje HTML z API", () => {
         status_label: "Premiera",
       },
     ]);
-    await page.waitForTimeout(500);
+    // Każdy tryb pokazuje tylko swój rodzaj premier, więc wstrzyknięć szukamy w obu.
+    const bezWstrzykniec = async () => {
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+      expect(await page.locator('#m3-upcoming-content img[src="x"]').count()).toBe(0);
+      expect(await page.locator("#m3-upcoming-content #wstrzykniety").count()).toBe(0);
+      const atrybuty = await page.evaluate(() =>
+        Array.from(document.querySelectorAll("#m3-upcoming-content *")).flatMap((el) =>
+          Array.from(el.attributes).map((a) => a.name).filter((n) => /^on/i.test(n)),
+        ),
+      );
+      expect(atrybuty).toEqual([]);
+    };
+    await expect(page.locator("#m3-upcoming-content .m3-upcoming-title").first()).toHaveText("Film z plakatem javascript");
+    await bezWstrzykniec();
 
-    expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    await page.evaluate(() => window.setMode("shows"));
     await expect(page.locator("#m3-upcoming-content .m3-upcoming-title").first()).toHaveText(zlosliwyTytul);
+    await bezWstrzykniec();
     await expect(page.locator("#m3-upcoming-content .m3-upcoming-subtitle").first()).toHaveText(
       '<b onmouseover="window.__xss=1">S01E01</b>',
     );
 
-    // Nic z danych API nie stało się elementem ani atrybutem.
-    expect(await page.locator('#m3-upcoming-content img[src="x"]').count()).toBe(0);
-    expect(await page.locator("#m3-upcoming-content #wstrzykniety").count()).toBe(0);
-    const atrybuty = await page.evaluate(() =>
-      Array.from(document.querySelectorAll("#m3-upcoming-content *")).flatMap((el) =>
-        Array.from(el.attributes).map((a) => a.name).filter((n) => /^on/i.test(n)),
-      ),
-    );
-    expect(atrybuty).toEqual([]);
     await expect(page.locator("#m3-upcoming-content .m3-upcoming-card").first()).toHaveAttribute(
       "data-id",
       'id" onmouseover="window.__xss=1',

@@ -172,3 +172,10 @@ Decyzje sprzed założenia rejestru opisują wiadomości commitów (`git log`).
   oraz reality, talk-show, wiadomości i telenowele. Osobnej sekcji powrotów nie ma: z 89 obejrzanych seriali 87 jest zakończonych.
 - **Dlaczego:** TMDb nie podaje dat seriali dla krajów, ale serwisy światowe wydają je wszędzie tego samego dnia.
 - **Źródło:** `e2e/premiery-seriali.spec.js`.
+
+## 2026-12-30 — „Premiery” bez własnego filtra: rodzaj wybiera przełącznik Filmy/Seriale w nawigacji
+- **Wybrano:** zakładka pokazuje filmy w trybie „Filmy”, a seriale w trybie „Seriale”. Zmiana trybu przy otwartych premierach
+  zostawia w tej zakładce.
+- **Odrzucono:** filtr Wszystkie/Seriale/Filmy w nagłówku zakładki (dublował nawigację i pozwalał oglądać seriale w trybie „Filmy”).
+- **Dlaczego:** zgłoszenie użytkownika. Eksport `.ics` nadal obejmuje filmy i seriale z biblioteki.
+- **Źródło:** `e2e/premiery-filmowe.spec.js`.

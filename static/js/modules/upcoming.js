@@ -10,7 +10,6 @@ import { kodOdcinka } from './premiery-seriali.js';
 import { opisVod } from './terminy-tmdb.js';
 
 let upcomingData = [];
-let upcomingFilter = "all";
 let isUpcomingLoading = false;
 let sprawdzoneSeriale = null; // uuid seriali z biblioteki, o które już pytaliśmy; `null` przed pierwszym wczytaniem
 const datyZListy = new Map(); // uuid filmu z listy → aktualny termin z TMDb: { data, opis }
@@ -97,7 +96,36 @@ function odswiezWidok() {
   dosprawdzSeriale();
 }
 
+const WCZYTYWANIE_HTML = `
+  <div style="text-align: center; padding: 60px 20px; color: var(--md-sys-color-on-surface-variant);">
+    <span class="material-symbols-rounded" style="font-size: 44px; animation: spin 1s linear infinite; color: var(--md-sys-color-primary);">sync</span>
+    <p style="margin-top: 14px; font-weight: 700; font-size: 1rem; color: var(--md-sys-color-on-surface);">Sprawdzam premiery dla Twojej biblioteki...</p>
+    <p style="font-size: 0.82rem; opacity: 0.8; margin-top: 4px;">Przy dużej bibliotece może to potrwać kilkanaście sekund</p>
+  </div>
+`;
+
+/** Zakładka pokazuje tylko rodzaj wybrany przełącznikiem Filmy/Seriale w nawigacji. */
+const RODZAJE = {
+  movies: {
+    typ: "movie",
+    opis: "Filmy z Twojej listy, premiery kinowe i VOD oraz kontynuacje tego, co znasz",
+    pusto: "Filmy z Twojej listy „Do obejrzenia” miały już premierę albo nie mają jeszcze ogłoszonej daty."
+  },
+  shows: {
+    typ: "tv",
+    opis: "Nowe odcinki Twoich seriali, debiuty i nowości na Twoich platformach",
+    pusto: "Seriale z Twojej biblioteki nie mają teraz ogłoszonej daty kolejnego odcinka."
+  }
+};
+const biezacyRodzaj = () => RODZAJE[state.mode === "shows" ? "shows" : "movies"];
+
+function pokazOpis() {
+  const el = document.getElementById("m3-upcoming-opis");
+  if (el) el.innerText = biezacyRodzaj().opis;
+}
+
 export function loadUpcomingData(forceRefresh = false) {
+  pokazOpis();
   const podpis = podpisBiblioteki(localStorage.getItem("cinelog_tmdb_key"));
   if (!forceRefresh && wczytywanie?.podpis === podpis) return wczytywanie.obietnica;
   const biezace = { podpis, obietnica: wczytajPremiery(forceRefresh) };
@@ -111,13 +139,7 @@ async function wczytajPremiery(forceRefresh) {
 
   if (upcomingData.length === 0 || forceRefresh) {
     isUpcomingLoading = true;
-    contentEl.innerHTML = `
-      <div style="text-align: center; padding: 60px 20px; color: var(--md-sys-color-on-surface-variant);">
-        <span class="material-symbols-rounded" style="font-size: 44px; animation: spin 1s linear infinite; color: var(--md-sys-color-primary);">sync</span>
-        <p style="margin-top: 14px; font-weight: 700; font-size: 1rem; color: var(--md-sys-color-on-surface);">Sprawdzam premiery dla Twojej biblioteki...</p>
-        <p style="font-size: 0.82rem; opacity: 0.8; margin-top: 4px;">Sprawdzam nowe odcinki oglądanych seriali oraz daty premier filmów z Twojej listy</p>
-      </div>
-    `;
+    contentEl.innerHTML = WCZYTYWANIE_HTML;
 
     try {
       const localKey = localStorage.getItem("cinelog_tmdb_key");
@@ -162,6 +184,8 @@ async function wczytajPremiery(forceRefresh) {
   odswiezWidok();
 }
 
+const pokazPoWczytaniu = () => { if (!isUpcomingLoading) renderUpcoming(); };
+
 /**
  * Filmy dochodzą w tle: seriale są już widoczne, a sprawdzenie dużej biblioteki trwa kilkanaście sekund.
  * Uzupełnienia idą po kolei, więc następne korzysta z pamięci zapisanej przez poprzednie.
@@ -175,21 +199,20 @@ function uzupelnijFilmy(klucz, odswiez) {
   uzupelnianie = biezace;
   biezace.obietnica = Promise.resolve(poprzednie).then(() => pobierzFilmy(klucz, odswiez)).finally(() => {
     if (uzupelnianie === biezace) uzupelnianie = null;
+    pokazPoWczytaniu();
   });
 }
 
 async function pobierzFilmy(klucz, odswiez) {
-  const pokaz = () => { if (!isUpcomingLoading) renderUpcoming(); };
   if (odswiez) datyZListy.clear();
   try {
     await pobierzFilmySpozaBiblioteki(klucz, odswiez, async () => {
-      pokaz();
+      pokazPoWczytaniu();
       await Promise.all([
-        aktualneDatyZListy(klucz, datyZListy).then(pokaz),
-        pobierzPremieryVod(klucz, odswiez).then(pokaz)
+        aktualneDatyZListy(klucz, datyZListy).then(pokazPoWczytaniu),
+        pobierzPremieryVod(klucz, odswiez).then(pokazPoWczytaniu)
       ]);
     });
-    pokaz();
   } catch (e) { console.warn("CineLog: nie udało się uzupełnić premier filmowych", e); }
 }
 
@@ -273,15 +296,6 @@ function zbierzPremiery() {
   };
 }
 
-function pokazLiczniki(premiery) {
-  const wszystkie = Object.values(premiery).flat();
-  const seriale = wszystkie.filter(i => i.media_type === "tv").length;
-  Object.entries({ all: wszystkie.length, tv: seriale, movie: wszystkie.length - seriale }).forEach(([rodzaj, ile]) => {
-    const el = document.getElementById(`m3-upcoming-count-${rodzaj}`);
-    if (el) el.innerText = ile;
-  });
-}
-
 const naDate = (dateStr) => new Date(`${dateStr}T00:00:00`);
 
 function dzienTygodnia(dateStr) {
@@ -330,8 +344,8 @@ function renderUpcoming() {
   if (!contentEl) return;
 
   const premiery = zbierzPremiery();
-  pokazLiczniki(premiery);
-  const pasuje = it => upcomingFilter === "all" || it.media_type === upcomingFilter;
+  const rodzaj = biezacyRodzaj();
+  const pasuje = it => it.media_type === rodzaj.typ;
   const filtered = premiery.zBiblioteki.filter(pasuje);
   const kina = premiery.kina.filter(pasuje);
   const kontynuacje = premiery.kontynuacje.filter(pasuje);
@@ -342,6 +356,10 @@ function renderUpcoming() {
   const spoza = [...kina, ...vod, ...nowosci, ...kontynuacje, ...debiuty, ...noweSeriale];
 
   if (filtered.length + spoza.length === 0) {
+    if (uzupelnianie) {
+      contentEl.innerHTML = WCZYTYWANIE_HTML;
+      return;
+    }
     contentEl.innerHTML = `
       <div style="text-align: center; padding: 60px 24px; color: var(--md-sys-color-on-surface-variant); background: var(--md-sys-color-surface-container); border-radius: var(--md-corner-xl); border: 1px solid var(--md-sys-color-outline-variant); max-width: 650px; margin: 20px auto;">
         <div style="width: 56px; height: 56px; border-radius: var(--md-corner-l); background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto;">
@@ -349,8 +367,8 @@ function renderUpcoming() {
         </div>
         <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--md-sys-color-on-surface); margin-bottom: 6px;">Jesteś na bieżąco!</h3>
         <p style="font-size: 0.86rem; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); margin-bottom: 14px;">
-          Wszystkie seriale i filmy z Twojej biblioteki miały już premierę lub czekają na ogłoszenie daty kolejnego sezonu w TMDb.<br>
-          Gdy stacja lub platforma VOD zapowie nowy odcinek, pojawi się on tutaj z odliczaniem dni.
+          ${rodzaj.pusto}<br>
+          Gdy TMDb poda nową datę, premiera pojawi się tutaj z odliczaniem dni.
         </p>
         <button type="button" class="m3-btn-action-primary" data-action="refresh-upcoming">
           <span class="material-symbols-rounded" style="font-size: 18px;">sync</span>
@@ -600,17 +618,7 @@ function exportCalendarICS() {
   showToastNotification(`Wyeksportowano ${validItems.length} premier do pliku cinelog-premiery.ics!`, "success");
 }
 
-export function initUpcomingFilters() {
-  const chips = document.querySelectorAll("[data-upcoming-filter]");
-  chips.forEach(chip => {
-    chip.addEventListener("click", () => {
-      chips.forEach(c => c.classList.remove("active"));
-      chip.classList.add("active");
-      upcomingFilter = chip.getAttribute("data-upcoming-filter");
-      renderUpcoming();
-    });
-  });
-
+export function initUpcomingActions() {
   const refreshBtn = document.getElementById("m3-upcoming-refresh-btn");
   if (refreshBtn) {
     refreshBtn.addEventListener("click", () => {

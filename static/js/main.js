@@ -10,7 +10,7 @@ import { hydrateVodCache, renderTopVodFilterBar, initVodSettingsHandlers } from 
 import { renderMovies, openMovieDetail } from './modules/movies.js';
 import { renderShows, openEpisodeTracker, syncShowsCompletion } from './modules/shows.js';
 import { loadRecommendationsHub } from './modules/recommendations.js';
-import { loadUpcomingData, initUpcomingFilters } from './modules/upcoming.js';
+import { loadUpcomingData, initUpcomingActions } from './modules/upcoming.js';
 import { initSearchAndAddModal } from './modules/search.js';
 import { initCloudSyncHandlers, openCloudSyncModal, updateDriveModalUI } from './modules/cloud.js';
 import { initImporterHandlers, openImporterModal } from './modules/importer.js';
@@ -146,6 +146,12 @@ function renderBottomNav(mode) {
 }
 
 function setMode(mode) {
+  // Z premier filmów przechodzimy wprost do premier seriali i odwrotnie, a nie do listy biblioteki.
+  const otwarta = state.mode === "shows" ? state.activeShowTab : state.activeMovieTab;
+  if (mode !== state.mode && otwarta === "upcoming") {
+    if (mode === "shows") state.activeShowTab = "upcoming";
+    else state.activeMovieTab = "upcoming";
+  }
   state.mode = mode;
   localStorage.setItem("cinelog_mode", mode);
 
@@ -608,7 +614,7 @@ function initSubmodules() {
   try { initVodSettingsHandlers(renderCurrentMode); } catch (e) { console.error("VOD module error:", e); }
   try { initThemeControls(); } catch (e) { console.error("Theme module error:", e); }
   try { initAnalyticsEvents(); } catch (e) { console.error("Analytics module error:", e); }
-  try { initUpcomingFilters(); } catch (e) { console.error("Upcoming module error:", e); }
+  try { initUpcomingActions(); } catch (e) { console.error("Upcoming module error:", e); }
   try { initBackdropDismiss(); } catch (e) { console.error("Backdrop module error:", e); }
   try { initDemoBannerHandlers(openImporterModal); } catch (e) { console.error("Demo banner module error:", e); }
 }

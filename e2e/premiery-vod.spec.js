@@ -86,7 +86,7 @@ test.describe("Premiery filmów na VOD", () => {
     expect(q.get("watch_region")).toBe("PL");
     expect(q.get("with_watch_providers").split("|")).toEqual(expect.arrayContaining(["8", "119"]));
     expect(q.get("with_watch_providers").split("|")).not.toContain("337");
-    await expect(page.locator("#m3-upcoming-count-movie")).toHaveText("5");
+    await expect(page.locator('.m3-upcoming-card[data-type="movie"]')).toHaveCount(5);
   });
 
   test("film z listy po premierze kinowej pokazuje datę VOD", async ({ page }) => {

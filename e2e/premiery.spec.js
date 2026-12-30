@@ -12,10 +12,10 @@ const serial = (nr) => ({ uuid: `s-${nr}`, title: `Serial ${nr}`, tmdb_id: 1000 
 
 /**
  * @param {import("@playwright/test").Page} page
- * @param {{movies?: object[], shows?: object[], premiery?: Record<number, string>, szerokosc?: number}} opcje
+ * @param {{movies?: object[], shows?: object[], premiery?: Record<number, string>, szerokosc?: number, tryb?: "movies"|"shows"}} opcje
  *   premiery: tmdb_id → data następnego odcinka
  */
-async function otworzPremiery(page, { movies = [], shows = [], premiery = {}, szerokosc = 1440 }) {
+async function otworzPremiery(page, { movies = [], shows = [], premiery = {}, szerokosc = 1440, tryb = "movies" }) {
   const ruch = { naraz: 0, najwiecej: 0, zapytania: [] };
   await page.setViewportSize({ width: szerokosc, height: 900 });
   await page.addInitScript((baza) => {
@@ -37,7 +37,7 @@ async function otworzPremiery(page, { movies = [], shows = [], premiery = {}, sz
     const next = premiery[id] ? { air_date: premiery[id], season_number: 2, episode_number: 1, name: "Powrót" } : null;
     return route.fulfill({ json: { id, status: "Ended", next_episode_to_air: next } });
   });
-  await page.goto("/?mode=movies&tab=upcoming");
+  await page.goto(`/?mode=${tryb}&tab=upcoming`);
   await expect(page.locator(".m3-upcoming-hero")).toBeVisible({ timeout: 15_000 });
   return ruch;
 }
@@ -49,7 +49,7 @@ test.describe("Nadchodzące premiery", () => {
 
   test("sprawdza wszystkie seriale biblioteki, nie tylko 25 pierwszych, i nie zasypuje TMDb", async ({ page }) => {
     const shows = Array.from({ length: 60 }, (_, i) => serial(i + 1));
-    const ruch = await otworzPremiery(page, { shows, premiery: { 1003: dzien(3), 1060: dzien(50) } });
+    const ruch = await otworzPremiery(page, { tryb: "shows", shows, premiery: { 1003: dzien(3), 1060: dzien(50) } });
     await expect(page.locator(".m3-upcoming-hero")).toContainText("Serial 3");
     await expect(sekcja(page, "Później")).toContainText("Serial 60");
     expect(new Set(ruch.zapytania).size).toBe(60);
