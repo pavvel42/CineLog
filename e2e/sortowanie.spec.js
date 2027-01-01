@@ -110,7 +110,7 @@ test.describe("Sortowanie biblioteki", () => {
       // schowana w układzie mobilnym, więc klikamy przez DOM).
       await page.evaluate(() => document.getElementById("m3-mode-shows").click());
       await page.waitForTimeout(800);
-      await page.evaluate(() => document.querySelector('button[data-tab="all_shows"]')?.click());
+      await page.evaluate(() => document.querySelector('#m3-nav-shows button[data-tab="all"]')?.click());
       await page.waitForTimeout(800);
       await ustawSortowanie(page, opcja);
       expect(await tytulyWKolejnosci(page, "#m3-shows-grid")).toEqual(tytuly);

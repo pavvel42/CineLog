@@ -145,13 +145,12 @@ function renderBottomNav(mode) {
   });
 }
 
+// Jedyna zakładka o innej nazwie w każdym rodzaju: „Obejrzane” (filmy) i „Oglądane” (seriale).
+const ODPOWIEDNIK_ZAKLADKI = { movies: { watching: "watched" }, shows: { watched: "watching" } };
+
+let pokazanyWidok = null; // rodzaj i zakładka ostatnio narysowanego widoku
+
 function setMode(mode) {
-  // Z premier filmów przechodzimy wprost do premier seriali i odwrotnie, a nie do listy biblioteki.
-  const otwarta = state.mode === "shows" ? state.activeShowTab : state.activeMovieTab;
-  if (mode !== state.mode && otwarta === "upcoming") {
-    if (mode === "shows") state.activeShowTab = "upcoming";
-    else state.activeMovieTab = "upcoming";
-  }
   state.mode = mode;
   localStorage.setItem("cinelog_mode", mode);
 
@@ -175,24 +174,14 @@ function setMode(mode) {
   if (fabText) fabText.innerText = isMovies ? "Dodaj film" : "Dodaj serial";
   renderBottomNav(mode);
 
-  if (isMovies) {
-    if (state.activeMovieTab === "watching") state.activeMovieTab = "watched";
-    switchTab(state.activeMovieTab || "all");
-  } else {
-    if (state.activeShowTab === "watched") state.activeShowTab = "watching";
-    switchTab(state.activeShowTab || "all");
-  }
+  switchTab(ODPOWIEDNIK_ZAKLADKI[isMovies ? "movies" : "shows"][state.activeTab] || state.activeTab);
 
   updateStats();
 }
 
 function switchTab(tabId) {
   const isShows = state.mode === "shows";
-  if (isShows) {
-    state.activeShowTab = tabId;
-  } else {
-    state.activeMovieTab = tabId;
-  }
+  state.activeTab = tabId;
 
   const moviesGrid = document.getElementById("m3-movies-grid");
   const showsGrid = document.getElementById("m3-shows-grid");
@@ -263,6 +252,11 @@ function switchTab(tabId) {
   document.querySelectorAll(".m3-nav-item, .m3-bottom-nav-item").forEach(item => {
     item.classList.toggle("active", item.getAttribute("data-tab") === tabId);
   });
+
+  // Nowy widok zaczyna się od góry. Ponowne narysowanie tego samego (np. po synchronizacji) nie przewija.
+  const widok = `${state.mode}/${tabId}`;
+  if (pokazanyWidok && pokazanyWidok !== widok) window.scrollTo({ top: 0, behavior: "instant" });
+  pokazanyWidok = widok;
 }
 
 // Attach globals for HTML handlers
@@ -354,10 +348,8 @@ function applyInitialUrlState() {
     state.mode = qMode;
   }
   const qTab = urlParams.get("tab");
-  if (qTab) {
-    if (state.mode === "shows") state.activeShowTab = qTab;
-    else state.activeMovieTab = qTab;
-  }
+  // Zakładki seriali miały kiedyś osobne nazwy (np. „watchlist_shows”); zapisane adresy mają działać dalej.
+  if (qTab) state.activeTab = qTab.replace(/_shows$/, "");
 }
 
 function initModeSwitcherListeners() {

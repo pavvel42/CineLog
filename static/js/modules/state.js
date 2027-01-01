@@ -33,9 +33,7 @@ export const state = {
   movies: [],
   shows: [],
   mode: localStorage.getItem("cinelog_mode") || "movies", // "movies" | "shows"
-  activeTab: "all",
-  activeMovieTab: "all",
-  activeShowTab: "all_shows",
+  activeTab: "all", // wspólna dla filmów i seriali: zmiana rodzaju zostawia w tej samej zakładce
   activeVodFilter: "all",
   sortMode: localStorage.getItem("cinelog_sort_mode") || "default",
   userVodCountry: getInitialCountry(),

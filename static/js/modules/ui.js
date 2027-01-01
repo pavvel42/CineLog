@@ -584,7 +584,7 @@ export function pokazLicznikBiblioteki(liczba, rodzaj) {
   if (!naglowek || (state.mode || "movies") !== rodzaj) return;
 
   const filmy = rodzaj === "movies";
-  const zakladka = String((filmy ? state.activeMovieTab : state.activeShowTab) || "all").replace(/_shows$/, "");
+  const zakladka = state.activeTab;
   const szukane = document.getElementById("m3-search-input")?.value.trim();
   let zakres = ZAKRES_ZAKLADKI[zakladka] || "w bibliotece";
   if (szukane) zakres = "pasuje do wyszukiwania";

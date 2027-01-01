@@ -102,11 +102,11 @@ export async function renderMovies() {
 
   let filtered = (state.movies || []).filter(m => {
     if (!m) return false;
-    if (state.activeMovieTab === "watched" && m.status !== "watched") return false;
-    if (state.activeMovieTab === "watchlist" && m.status !== "watchlist") return false;
-    if (state.activeMovieTab === "favorites" && !m.is_favorite) return false;
+    if (state.activeTab === "watched" && m.status !== "watched") return false;
+    if (state.activeTab === "watchlist" && m.status !== "watchlist") return false;
+    if (state.activeTab === "favorites" && !m.is_favorite) return false;
     if (state.activeVodFilter === "fav" && !m.is_favorite) return false;
-    if (state.activeMovieTab === "top_rated" && (m.rating === null || m.rating < 4)) return false;
+    if (state.activeTab === "top_rated" && (m.rating === null || m.rating < 4)) return false;
     
     if (searchQuery) {
       return m.title && m.title.toLowerCase().includes(searchQuery);

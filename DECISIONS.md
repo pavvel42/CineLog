@@ -179,3 +179,10 @@ Decyzje sprzed założenia rejestru opisują wiadomości commitów (`git log`).
 - **Odrzucono:** filtr Wszystkie/Seriale/Filmy w nagłówku zakładki (dublował nawigację i pozwalał oglądać seriale w trybie „Filmy”).
 - **Dlaczego:** zgłoszenie użytkownika. Eksport `.ics` nadal obejmuje filmy i seriale z biblioteki.
 - **Źródło:** `e2e/premiery-filmowe.spec.js`.
+
+## 2027-01-01 — Jedna zakładka wspólna dla filmów i seriali
+- **Wybrano:** zmiana Filmy/Seriale zostawia w tej samej zakładce („Obejrzane” odpowiada „Oglądanym”), a nowy widok zaczyna się
+  od góry. Stan to jedno pole `state.activeTab`. Rozszerza regułę z wpisu o „Premierach” na wszystkie zakładki.
+- **Odrzucono:** osobną zakładkę pamiętaną dla każdego rodzaju (przełączenie przenosiło np. z „Listy” do „Premier”).
+- **Dlaczego:** zgłoszenie użytkownika; dolny pasek ma te same pozycje w obu rodzajach.
+- **Źródło:** `e2e/przelaczanie-widokow.spec.js`.

@@ -80,12 +80,12 @@ export async function renderShows() {
 
   let filtered = (state.shows || []).filter(s => {
     if (!s) return false;
-    if ((state.activeShowTab === "watching_shows" || state.activeShowTab === "watching") && s.status !== "watching") return false;
-    if ((state.activeShowTab === "watchlist_shows" || state.activeShowTab === "watchlist") && s.status !== "watchlist") return false;
-    if ((state.activeShowTab === "watched_shows" || state.activeShowTab === "watched") && s.status !== "watched") return false;
-    if ((state.activeShowTab === "favorites_shows" || state.activeShowTab === "favorites") && !s.is_favorite) return false;
+    if (state.activeTab === "watching" && s.status !== "watching") return false;
+    if (state.activeTab === "watchlist" && s.status !== "watchlist") return false;
+    if (state.activeTab === "watched" && s.status !== "watched") return false;
+    if (state.activeTab === "favorites" && !s.is_favorite) return false;
     if (state.activeVodFilter === "fav" && !s.is_favorite) return false;
-    if ((state.activeShowTab === "top_rated_shows" || state.activeShowTab === "top_rated") && (s.rating === null || s.rating < 4)) return false;
+    if (state.activeTab === "top_rated" && (s.rating === null || s.rating < 4)) return false;
 
     if (searchQuery) {
       return s.title && s.title.toLowerCase().includes(searchQuery);

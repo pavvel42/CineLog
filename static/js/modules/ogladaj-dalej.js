@@ -113,9 +113,8 @@ function ostatniaAktywnosc(show) {
 }
 
 function sekcjaMaSens() {
-  const zakladka = String(state.activeShowTab || "all").replace(/_shows$/, "");
   return state.mode === "shows"
-    && ["all", "watching"].includes(zakladka)
+    && ["all", "watching"].includes(state.activeTab)
     && state.activeVodFilter === "all"
     && !document.getElementById("m3-search-input")?.value.trim();
 }
